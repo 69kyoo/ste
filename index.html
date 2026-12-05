@@ -12,7 +12,7 @@
 <meta property="og:url" content="https://richardatkari.hu/">
 <meta property="og:title" content="Richard Atkari — Personal Portfolio Webpage">
 <meta property="og:description" content="Think creatively. Build intelligently.">
-<meta property="og:image" content="https://richardatkari.hu/og-image.jpg">
+<meta property="og:image" content="og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#2f1d0e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%236b5ce7'/%3E%3Cpath d='M22 46V18h13a9 9 0 0 1 2 17.8L44 46h-6l-6-9h-4v9zm6-14h7a4 4 0 0 0 0-8h-7z' fill='%23fff'/%3E%3C/svg%3E">
@@ -108,8 +108,6 @@ h1,h2,h3,p{margin:0}
 .ph{position:absolute;bottom:0;left:50%;z-index:3;translate:-50% 0;height:min(78svh,900px);will-change:transform;filter:drop-shadow(0 24px 48px rgba(45,42,95,.16));transform-style:preserve-3d;transition:transform .65s var(--ease)}
 [data-theme=dark] .ph{filter:drop-shadow(0 24px 48px rgba(0,0,0,.18))}
 .ph img{height:100%;width:auto;display:block;transform:translateZ(34px);-webkit-mask-image:linear-gradient(#000 76%,transparent);mask-image:linear-gradient(#000 76%,transparent)}
-/* liquid-portrait.js overlay: same lift + fade as the <img>, positioned by the script */
-.ph .lq{position:absolute;left:0;top:0;display:block;pointer-events:none;transform:translateZ(34px);-webkit-mask-image:linear-gradient(#000 76%,transparent);mask-image:linear-gradient(#000 76%,transparent)}
 .hl,.hr{position:absolute;z-index:5;bottom:clamp(2.5rem,8svh,5rem);width:min(24vw,22rem);text-shadow:0 2px 18px color-mix(in srgb,var(--bg) 65%,transparent);transition:transform .6s var(--ease)}
 .hl{left:var(--pad)}.hr{right:var(--pad)}
 .hl p{font-size:clamp(1.5rem,2.3vw,2.2rem);line-height:1.12;letter-spacing:-.03em;font-weight:600}
@@ -351,7 +349,7 @@ html.lang-changing [data-i18n]{animation:languageTextIn .62s var(--ease) both}
  .hero{height:auto;min-height:unset;padding-top:5rem;display:flex;flex-direction:column;align-items:center;padding-bottom:3rem}
  .nm{position:relative;top:auto !important;left:auto;right:auto;width:100%;font-size:clamp(2.35rem,10.5vw,5.4rem) !important;line-height:.95;margin-bottom:1.25rem;padding-inline:.15rem;white-space:normal;text-align:center;transform-style:flat}.nm span{display:inline}
  .ph{position:relative;left:auto !important;right:auto !important;bottom:auto;translate:none !important;height:auto !important;width:min(80vw,420px);margin:0 auto !important;transform-style:flat}
- .ph img,.ph .lq{width:100%;height:auto;transform:none !important}
+ .ph img{width:100%;height:auto;transform:none !important}
  .hl,.hr{position:relative;inset:auto;width:100%;max-width:520px;padding:0 var(--pad);bottom:auto;text-shadow:none}.hl{margin-top:1rem}.hr{margin-top:1rem}
  .hero-scene{top:42% !important;width:min(105vw,680px) !important;height:min(105vw,680px) !important}
  .cue{display:none}
@@ -408,7 +406,7 @@ html.lang-changing [data-i18n]{animation:languageTextIn .62s var(--ease) both}
 <header class="hero" id="top">
   <div class="hero-scene" id="heroScene" aria-hidden="true"><div class="hero-core-fallback"></div><canvas id="hero3d"></canvas></div>
  <h1 class="nm" id="nm"><span>Richard</span> <span>Atkari</span></h1>
- <div class="ph" id="ph"><img src="richardatkari1.png" width="1142" height="1377" alt="Portrait of Richard Atkari in a black suit and navy tie" fetchpriority="high"></div>
+ <div class="ph" id="ph"><img src="richardatkari1.png" width="1000" height="1500" alt="Portrait of Richard Atkari in a black suit and navy tie" fetchpriority="high"></div>
  <div class="hl"><p>Designing the codes. Exploring the possibilities.</p></div>
  <div class="hr">
   <p>I’m Richard Atkari — an aspiring frontend developer, creative designer, and technology enthusiast passionate about building digital experiences.</p>
@@ -421,7 +419,7 @@ html.lang-changing [data-i18n]{animation:languageTextIn .62s var(--ease) both}
  <div class="w">
   <h2 class="h2 mk" id="ab-h"><span> Think creatively. Build intelligently.</span></h2>
   <div class="abt">
-   <div class="pn rv"><img id="ap" src="richardatkari2.png" width="1024" height="1535" loading="lazy" alt="Richard Atkari looking down in profile, wearing a suit"></div>
+   <div class="pn rv"><img id="ap" src="richardatkari2.png" width="1000" height="1206" loading="lazy" alt="Richard Atkari looking down in profile, wearing a suit"></div>
    <div>
     <p class="lead rv">I’m a motivated IT enthusiast with a strong interest in frontend development, digital design, and modern web technologies.</p>
     <p class="rv" style="--d:.1s">I enjoy experimenting with ideas, building digital experiences, and exploring how technology can be used creatively.</p>
@@ -817,6 +815,5 @@ if(dot&&ring&&canUseCustomCursor){
  addEventListener('pagehide',()=>{disposed=true;stop();observer.disconnect();ro?.disconnect();renderer?.dispose();renderer?.forceContextLoss()},{once:true});
 })();
 </script>
-<script src="liquid-portrait.js" defer></script>
 </body>
 </html>
