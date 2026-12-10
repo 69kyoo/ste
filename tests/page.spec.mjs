@@ -3,7 +3,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 
 const pages = [
   { path: '/', lang: 'hu', canonical: 'https://richardatkari.hu/', og: 'og-hu.jpg', locale: 'hu_HU', ready: true },
-  { path: '/en/', lang: 'en', canonical: 'https://richardatkari.hu/en/', og: 'og-en.jpg', locale: 'en_US', ready: false }, // Task 3
+  { path: '/en/', lang: 'en', canonical: 'https://richardatkari.hu/en/', og: 'og-en.jpg', locale: 'en_US', ready: true },
 ];
 
 // scroll through the page so lazy images are requested too
@@ -42,7 +42,7 @@ for (const p of pages) {
       expect(html).not.toMatch(/instagram|github\.com|linkedin|debrecenb/i);
       expect(html).not.toMatch(/Atkári|Richárd/);
       expect(await page.locator('a[href^="mailto:"]').evaluateAll(a => [...new Set(a.map(x => x.href))])).toEqual(['mailto:business@richardatkari.hu']);
-      await expect(page.getByText('IT Administration Technician')).toBeVisible();
+      await expect(page.locator('.credential')).toHaveText('IT Administration Technician');
     });
 
     t('interface hooks used by later tasks', async ({ page }) => {
