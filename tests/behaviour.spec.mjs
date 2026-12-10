@@ -79,6 +79,14 @@ for (const path of paths) {
       await ctx.close();
     });
 
+    test('print shows all content without scrolling', async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('html')).toHaveClass(/js/);
+      await expect(page.locator('html')).not.toHaveClass(/no-js/);
+      await page.emulateMedia({ media: 'print' });
+      for (const el of await page.locator('.reveal').all()) await expect(el).toHaveCSS('opacity', '1');
+    });
+
     test('reveal elements start hidden below the fold and end visible after scrolling', async ({ page, isMobile }) => {
       await page.goto(path);
       const last = page.locator('.reveal').last();
