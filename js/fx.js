@@ -7,6 +7,7 @@
   }
   function motionOK() { return query('(prefers-reduced-motion: no-preference)'); }
   function pointerFine() { return query('(hover: hover) and (pointer: fine)'); }
+  function forcedColors() { return query('(forced-colors: active)'); }
 
   if (motionOK()) document.documentElement.classList.add('fx');
 
@@ -23,14 +24,14 @@
     var REACH = 150, PUSH = 22, EXTRA_ALPHA = 0.85, EXTRA_RADIUS = 1.6, SMOOTH = 0.15;
     var RIPPLE_LIFE = 1600, RIPPLE_BAND = 40;
     var WAVE = 3;
-    var FAR = -2000;
-
+    
     var animate = motionOK();
     var fine = pointerFine();
     var W = 0, H = 0, dpr = 1;
-    var mx = FAR, my = FAR, sx = FAR, sy = FAR;
+    var mx = 0, my = 0, sx = 0, sy = 0, inside = false, strength = 0;
     var ripples = [];
     var raf = 0, inView = true, visible = true, idleDrawn = false;
+    var STRENGTH_EASE = 0.1;
 
     function size() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -43,24 +44,29 @@
       draw(performance.now());
     }
 
+    /* Dots with the base alpha and radius share one path and one fill; only
+       pushed or rippled dots (a small minority) are painted one by one. */
     function draw(now) {
       ctx.clearRect(0, 0, W, H);
-      var reach = animate ? REACH : 0;
+      var reach = animate && strength > 0 ? REACH : 0;
       var live = ripples.length;
+      var special = [];
+      ctx.beginPath();
       for (var y = GAP / 2; y < H; y += GAP) {
         for (var x = GAP / 2; x < W; x += GAP) {
-          var ox = 0, oy = 0, a = ALPHA, s = RADIUS;
+          var ox = 0, oy = 0, a = ALPHA, s = RADIUS, touched = false;
           if (animate && !fine) {
             oy = WAVE * Math.sin(x * 0.018 + now * 0.0012);
             ox = WAVE * Math.cos(y * 0.018 + now * 0.0012);
           }
           var dx = x - sx, dy = y - sy, d = Math.sqrt(dx * dx + dy * dy);
           if (d < reach) {
-            var f = 1 - d / reach; f = f * f;
+            var f = 1 - d / reach; f = f * f * strength;
             ox += dx / (d || 1) * f * PUSH;
             oy += dy / (d || 1) * f * PUSH;
             a += f * EXTRA_ALPHA;
             s += f * EXTRA_RADIUS;
+            touched = true;
           }
           for (var k = 0; k < live; k++) {
             var rp = ripples[k];
@@ -75,22 +81,30 @@
               s += g * 1.8;
               ox += rx / (rd || 1) * g * 8;
               oy += ry / (rd || 1) * g * 8;
+              touched = true;
             }
           }
-          ctx.fillStyle = 'rgba(240,160,106,' + Math.min(a, 1) + ')';
-          ctx.beginPath();
-          ctx.arc(x + ox, y + oy, s, 0, 6.283);
-          ctx.fill();
+          if (touched) special.push(x + ox, y + oy, s, a);
+          else { ctx.moveTo(x + ox + s, y + oy); ctx.arc(x + ox, y + oy, s, 0, 6.283); }
         }
+      }
+      ctx.fillStyle = 'rgba(240,160,106,' + ALPHA + ')';
+      ctx.fill();
+      for (var i = 0; i < special.length; i += 4) {
+        ctx.fillStyle = 'rgba(240,160,106,' + Math.min(special[i + 3], 1) + ')';
+        ctx.beginPath();
+        ctx.arc(special[i], special[i + 1], special[i + 2], 0, 6.283);
+        ctx.fill();
       }
     }
 
     function frame(now) {
       raf = requestAnimationFrame(frame);
-      if (mx > FAR / 2) { sx += (mx - sx) * SMOOTH; sy += (my - sy) * SMOOTH; }
-      else { sx += (FAR - sx) * 0.02; sy += (FAR - sy) * 0.02; }
+      if (inside) { sx += (mx - sx) * SMOOTH; sy += (my - sy) * SMOOTH; }
+      strength += ((inside ? 1 : 0) - strength) * STRENGTH_EASE;
+      if (!inside && strength < 0.004) strength = 0;
       ripples = ripples.filter(function (r) { return now - r.t < RIPPLE_LIFE; });
-      var idle = fine && mx <= FAR / 2 && sx < -500 && sy < -500 && !ripples.length;
+      var idle = fine && !inside && strength === 0 && !ripples.length;
       if (idle && idleDrawn) return;
       draw(now);
       idleDrawn = idle;
@@ -120,9 +134,12 @@
     hero.addEventListener('pointermove', function (e) {
       var p = local(e);
       mx = p.x; my = p.y;
-      if (sx < FAR / 2) { sx = mx; sy = my; }
+      if (!inside) {
+        inside = true;
+        if (strength < 0.3) { sx = mx; sy = my; }
+      }
     });
-    hero.addEventListener('pointerleave', function () { mx = my = FAR; });
+    hero.addEventListener('pointerleave', function () { inside = false; });
     hero.addEventListener('pointerdown', function (e) {
       var p = local(e);
       ripples.push({ x: p.x, y: p.y, t: performance.now() });
@@ -186,6 +203,7 @@
     var layer = document.createElement('span');
     layer.className = 'fx-layer';
     layer.setAttribute('aria-hidden', 'true');
+    layer.setAttribute('translate', 'no');
     el.classList.add('fx-decoding');
     el.appendChild(layer);
     return layer;
@@ -196,7 +214,7 @@
   }
 
   function decode(el, ms) {
-    if (!el || el.classList.contains('fx-decoding')) return;
+    if (!el || forcedColors() || el.classList.contains('fx-decoding')) return;
     var layer = null;
     try {
       var parts = snapshot(el);
@@ -232,7 +250,7 @@
   }
 
   function typeOut(el, startMs, perCharMs) {
-    if (!el || el.classList.contains('fx-decoding')) return;
+    if (!el || forcedColors() || el.classList.contains('fx-decoding')) return;
     var layer = null;
     try {
       var parts = snapshot(el);
@@ -241,6 +259,19 @@
       layer = mount(el);
       var caret = '<span class="fx-caret"></span>';
       var t0 = 0, shown = -1;
+      /* The layer always holds the whole string, so it wraps exactly like the
+         real text; what is not typed yet is only painted transparent. */
+      var render = function (n) {
+        var typed = [], rest = [], left = n;
+        for (var q = 0; q < parts.length; q++) {
+          var take = Math.min(left, parts[q].text.length);
+          left -= take;
+          if (take) typed.push({ tag: parts[q].tag, cls: parts[q].cls, text: parts[q].text.slice(0, take) });
+          if (take < parts[q].text.length) rest.push({ tag: parts[q].tag, cls: parts[q].cls, text: parts[q].text.slice(take) });
+        }
+        var plain = function (ch) { return esc(ch); };
+        layer.innerHTML = layerHTML(typed, plain) + caret + '<span class="fx-rest">' + layerHTML(rest, plain) + '</span>';
+      };
       var step = function (now) {
         try {
         if (!t0) t0 = now;
@@ -249,18 +280,12 @@
         if (n >= total && now - t0 - startMs >= total * perCharMs) { unmount(el, layer); return; }
         if (n !== shown) {
           shown = n;
-          var html = '', left = n;
-          for (var q = 0; q < parts.length && left > 0; q++) {
-            var take = Math.min(left, parts[q].text.length);
-            html += layerHTML([{ tag: parts[q].tag, cls: parts[q].cls, text: parts[q].text.slice(0, take) }], function (ch) { return esc(ch); });
-            left -= take;
-          }
-          layer.innerHTML = html + caret;
+          render(n);
         }
         requestAnimationFrame(step);
         } catch (e) { unmount(el, layer); }
       };
-      layer.innerHTML = caret;
+      render(0);
       requestAnimationFrame(step);
     } catch (e) {
       if (layer) unmount(el, layer); else el.classList.remove('fx-decoding');
@@ -324,29 +349,42 @@
     }
     if (!pending.length) return;
     var io = null;
-    function show(el) {
+    /* now: settle without the wipe (cards that were already on screen). */
+    function show(el, now) {
       var k = pending.indexOf(el);
       if (k < 0) return;
       el.classList.add('fx-in');
+      if (now) el.classList.add('fx-now');
       if (io) io.unobserve(hosts[k]);
       pending.splice(k, 1);
       hosts.splice(k, 1);
     }
-    if (!window.IntersectionObserver) { pending.slice().forEach(show); return; }
+    if (!window.IntersectionObserver) { pending.slice().forEach(function (el) { show(el, true); }); return; }
     /* A clipped element reports no intersection, so the unclipped card is observed. */
+    /* Until the page has loaded (and a deep link or restored scroll position
+       has been applied), whatever is on screen was there from the start. */
+    var settled = document.readyState === 'complete';
+    if (!settled) window.addEventListener('load', function () { setTimeout(function () { settled = true; }, 150); });
     io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
         var k = hosts.indexOf(e.target);
-        if (k > -1) show(pending[k]);
+        if (k > -1) show(pending[k], !settled);
       });
     }, { threshold: 0.2 });
+    /* Cards that are already on screen now (deep link, restored scroll) just appear. */
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    hosts.slice().forEach(function (host) {
+      var r = host.getBoundingClientRect();
+      var seen = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+      if (r.height > 0 && seen >= r.height * 0.2) show(pending[hosts.indexOf(host)], true);
+    });
     hosts.forEach(function (el) { io.observe(el); });
     var queued = false;
     function sweep() {
       queued = false;
       pending.slice().forEach(function (el) {
-        if (el.getBoundingClientRect().bottom < 0) show(el);
+        if (el.getBoundingClientRect().bottom < 0) show(el, true);
       });
       if (!pending.length) window.removeEventListener('scroll', onScroll);
     }
@@ -357,13 +395,23 @@
     onScroll();
   }
 
-  /* ---- Boot -------------------------------------------------------------- */
+  /* ---- Boot --------------------------------------------------------------
+     Every step is isolated: whatever throws, the page stays usable. The card
+     media is clipped by CSS until cards() wires it, so a failure there opens
+     every card at once. */
+  function openCards() {
+    var media = document.querySelectorAll('.project-media');
+    for (var i = 0; i < media.length; i++) media[i].classList.add('fx-in', 'fx-now');
+  }
+  function safely(fn, onFail) {
+    try { fn(); } catch (e) { if (onFail) try { onFail(); } catch (e2) {} }
+  }
   var hero = document.querySelector('section.hero');
-  if (hero) field(hero);
+  if (hero) safely(function () { field(hero); });
   if (motionOK()) {
-    if (hero) whenFonts(function () { text(hero); });
-    labels();
-    scan();
-    cards();
+    if (hero) safely(function () { whenFonts(function () { safely(function () { text(hero); }); }); });
+    safely(labels);
+    safely(scan);
+    safely(cards, openCards);
   }
 })();

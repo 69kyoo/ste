@@ -209,6 +209,161 @@ for (const path of paths) {
       await expect(h3).toHaveText(name);
     });
 
+    test('hero decode glyphs are scaled down and sit in the letter box', async ({ page }) => {
+      await page.goto(path);
+      await page.locator('#hero-title .fx-g').first().waitFor({ state: 'attached', timeout: 4000 });
+      const r = await page.evaluate(() => {
+        const h = document.getElementById('hero-title');
+        const g = h.querySelector('.fx-g');
+        const b = getComputedStyle(g, '::before');
+        return { h: parseFloat(getComputedStyle(h).fontSize), b: parseFloat(b.fontSize), left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+      });
+      expect(r.b / r.h).toBeGreaterThan(0.55);
+      expect(r.b / r.h).toBeLessThan(0.7);
+      expect([r.left, r.top, r.right, r.bottom]).toEqual(['0px', '0px', '0px', '0px']);
+    });
+
+    test('card title decode glyphs are scaled down too', async ({ page, isMobile }) => {
+      test.skip(isMobile, 'hover decode is pointer-fine only');
+      await page.goto(path);
+      const card = page.locator('.project').first();
+      await card.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      await card.hover();
+      await card.locator('h3 .fx-g').first().waitFor({ state: 'attached', timeout: 3000 });
+      const r = await card.locator('h3').evaluate(h => ({ h: parseFloat(getComputedStyle(h).fontSize), b: parseFloat(getComputedStyle(h.querySelector('.fx-g'), '::before').fontSize) }));
+      expect(r.b / r.h).toBeGreaterThan(0.55);
+      expect(r.b / r.h).toBeLessThan(0.7);
+    });
+
+    test('fails open: a throwing IntersectionObserver never leaves the cards clipped', async ({ page }) => {
+      await page.addInitScript(() => { window.IntersectionObserver = function () { throw new Error('boom'); }; });
+      await page.goto(path);
+      for (const m of await page.locator('.project-media').all()) await expect(m).toHaveCSS('clip-path', 'none');
+      await expect(page.locator('#hero-title')).toHaveText('Designing the codes.');
+    });
+
+    test('selecting the title during a decode copies it once', async ({ page }) => {
+      await page.goto(path);
+      await page.locator('#hero-title .fx-layer').waitFor({ state: 'attached', timeout: 4000 });
+      const s = await page.evaluate(() => {
+        const h = document.getElementById('hero-title');
+        const layer = h.querySelector('.fx-layer');
+        const r = document.createRange(); r.selectNodeContents(h);
+        const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        const cs = getComputedStyle(layer);
+        return { text: sel.toString().replace(/\s+/g, ' ').trim(), layer: !!layer, us: cs.userSelect || cs.webkitUserSelect };
+      });
+      expect(s.layer).toBe(true);
+      expect(s.text).toBe('Designing the codes.');
+      expect(s.us).toBe('none');
+    });
+
+    test('selected real text stays transparent while decoding', async ({ page }) => {
+      await page.goto(path);
+      await page.locator('#hero-title .fx-layer').waitFor({ state: 'attached', timeout: 4000 });
+      const c = await page.evaluate(() => getComputedStyle(document.getElementById('hero-title'), '::selection').color);
+      expect(c).toBe('rgba(0, 0, 0, 0)');
+    });
+
+    test('nothing animates forever at rest', async ({ page }) => {
+      const infinite = () => document.getAnimations().filter(a => a.effect.getComputedTiming().iterations === Infinity).length;
+      await page.goto(path);
+      await expect(page.locator('.fx-layer')).toHaveCount(0, { timeout: 5000 });
+      await page.waitForTimeout(1800);
+      expect(await page.evaluate(infinite)).toBe(0);
+      await page.locator('.project').first().scrollIntoViewIfNeeded();
+      await page.waitForTimeout(1500);
+      expect(await page.evaluate(infinite)).toBe(0);
+    });
+
+    test('card link caret blinks only on hover or focus', async ({ page, isMobile }) => {
+      test.skip(isMobile, 'hover is pointer-fine only');
+      await page.goto(path);
+      const card = page.locator('.project').first();
+      await card.scrollIntoViewIfNeeded();
+      const anim = () => card.locator('.project-link .arrow').evaluate(a => getComputedStyle(a, '::after').animationName);
+      await page.mouse.move(0, 0);
+      expect(await anim()).toBe('none');
+      await card.hover();
+      expect(await anim()).toBe('fx-blink');
+      await page.mouse.move(0, 0);
+      await card.locator('.project-link').focus();
+      expect(await anim()).toBe('fx-blink');
+    });
+
+    test('print shows the real text and no overlays', async ({ page }) => {
+      await page.goto(path);
+      await page.locator('#hero-title .fx-layer').waitFor({ state: 'attached', timeout: 4000 });
+      await page.emulateMedia({ media: 'print' });
+      const r = await page.evaluate(() => {
+        const h = document.getElementById('hero-title');
+        return { color: getComputedStyle(h).color, layer: getComputedStyle(h.querySelector('.fx-layer')).display, field: getComputedStyle(document.querySelector('.fx-field')).display };
+      });
+      expect(r.color).not.toBe('rgba(0, 0, 0, 0)');
+      expect(r.layer).toBe('none');
+      expect(r.field).toBe('none');
+    });
+
+    test('overlays are marked translate=no', async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('#hero-title .fx-layer')).toHaveAttribute('translate', 'no');
+    });
+
+    test('forced colors: no decode, no typing', async ({ browser, browserName }) => {
+      test.skip(browserName !== 'chromium', 'forcedColors emulation is Chromium-only here');
+      const ctx = await browser.newContext({ forcedColors: 'active', locale: 'hu-HU', baseURL: test.info().project.use.baseURL });
+      const p = await ctx.newPage();
+      await p.addInitScript(() => { window.__layers = 0; new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('fx-layer')) window.__layers++; }))).observe(document, { childList: true, subtree: true }); });
+      await p.goto(path);
+      await p.waitForTimeout(2500);
+      expect(await p.evaluate(() => window.__layers)).toBe(0);
+      await ctx.close();
+    });
+
+    test('role typing never re-wraps and keeps the full string in the layer', async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.goto(path);
+      const r = await page.evaluate(() => new Promise(res => {
+        const role = document.querySelector('.hero .role');
+        const lines = rects => new Set([...rects].filter(x => x.width > 0).map(x => Math.round(x.top))).size;
+        const out = { samples: 0, bad: 0, shortText: 0 };
+        const real = () => [...role.childNodes].filter(n => !(n.classList && n.classList.contains('fx-layer'))).map(n => n.textContent).join('').replace(/ /g, ' ');
+        const full = real();
+        const tick = () => {
+          const layer = role.querySelector('.fx-layer');
+          if (!layer) { if (out.samples) return res(out); return requestAnimationFrame(tick); }
+          const lr = document.createRange(); lr.selectNodeContents(layer);
+          const rr = document.createRange(); rr.setStartBefore(role.firstChild); rr.setEndBefore(layer);
+          if (layer.textContent.replace(/ /g, ' ') !== full) out.shortText++;
+          if (lines(lr.getClientRects()) !== lines(rr.getClientRects())) out.bad++;
+          out.samples++;
+          requestAnimationFrame(tick);
+        };
+        tick();
+      }));
+      expect(r.samples).toBeGreaterThan(10);
+      expect(r.shortText).toBe(0);
+      expect(r.bad).toBe(0);
+    });
+
+    test('cards already in view at load skip the wipe', async ({ page }) => {
+      // an instant jump, as with a restored scroll position (the site's own anchors scroll smoothly)
+      await page.route('**/css/site.css', async route => { const res = await route.fetch(); await route.fulfill({ response: res, body: (await res.text()) + ' html{scroll-behavior:auto!important}' }); });
+      await page.goto(path + '#work');
+      const m = page.locator('.project-media').first();
+      await expect(m).toHaveClass(/fx-in/);
+      const r = await m.evaluate(e => ({ name: getComputedStyle(e).animationName, now: e.classList.contains('fx-now') }));
+      expect(r.name).toBe('none');
+      expect(r.now).toBe(true);
+      await expect(m).toHaveCSS('clip-path', 'none');
+    });
+
+    test('italic serif is preloaded so the swap cannot shift the title', async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('link[rel="preload"][as="font"][crossorigin][href$="instrument-serif-latin-400-italic.woff2"]')).toHaveCount(1);
+    });
+
     test('print and no-JS never clip the cards', async ({ page, browser }) => {
       await page.goto(path);
       await page.emulateMedia({ media: 'print' });
