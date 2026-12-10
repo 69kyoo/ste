@@ -197,17 +197,19 @@
 
   function decode(el, ms) {
     if (!el || el.classList.contains('fx-decoding')) return;
+    var layer = null;
     try {
       var parts = snapshot(el);
       var seeds = [], total = 0;
       for (var p = 0; p < parts.length; p++) total += parts[p].text.length;
       for (var s = 0; s < total; s++) seeds.push(Math.random() * 0.7);
-      var layer = mount(el);
+      layer = mount(el);
       layer.innerHTML = layerHTML(parts, function (ch) {
         return isGap(ch) ? ch : gSpan(ch, true);
       });
       var t0 = 0, last = -1000;
       var step = function (now) {
+        try {
         if (!t0) t0 = now;
         var prog = (now - t0) / ms;
         if (prog >= 1) { unmount(el, layer); return; }
@@ -221,23 +223,26 @@
           });
         }
         requestAnimationFrame(step);
+        } catch (e) { unmount(el, layer); }
       };
       requestAnimationFrame(step);
     } catch (e) {
-      el.classList.remove('fx-decoding');
+      if (layer) unmount(el, layer); else el.classList.remove('fx-decoding');
     }
   }
 
   function typeOut(el, startMs, perCharMs) {
     if (!el || el.classList.contains('fx-decoding')) return;
+    var layer = null;
     try {
       var parts = snapshot(el);
       var total = 0;
       for (var p = 0; p < parts.length; p++) total += parts[p].text.length;
-      var layer = mount(el);
+      layer = mount(el);
       var caret = '<span class="fx-caret"></span>';
       var t0 = 0, shown = -1;
       var step = function (now) {
+        try {
         if (!t0) t0 = now;
         var n = Math.floor((now - t0 - startMs) / perCharMs);
         n = Math.max(0, Math.min(total, n));
@@ -253,11 +258,12 @@
           layer.innerHTML = html + caret;
         }
         requestAnimationFrame(step);
+        } catch (e) { unmount(el, layer); }
       };
       layer.innerHTML = caret;
       requestAnimationFrame(step);
     } catch (e) {
-      el.classList.remove('fx-decoding');
+      if (layer) unmount(el, layer); else el.classList.remove('fx-decoding');
     }
   }
 

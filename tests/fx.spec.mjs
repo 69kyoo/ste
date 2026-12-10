@@ -69,6 +69,7 @@ for (const path of paths) {
       await expect(page.locator('#hero-title .fx-layer')).toHaveCount(0, { timeout: 4000 });
       for (let i = 0; i < 3; i++) { await page.locator('#hero-title').hover(); await page.mouse.move(0, 0); }
       await page.locator('#hero-title').hover();
+      await expect(page.locator('#hero-title .fx-layer')).toHaveCount(1);
       expect(await page.locator('#hero-title .fx-layer').count()).toBeLessThanOrEqual(1);
       await expect(page.locator('#hero-title .fx-layer')).toHaveCount(0, { timeout: 4000 });
       await expect(page.locator('#hero-title')).toHaveText('Designing the codes.');
@@ -76,10 +77,39 @@ for (const path of paths) {
 
     test('section labels decode once when they come into view', async ({ page }) => {
       await page.goto(path);
+      await page.evaluate(() => {
+        window.__layers = 0;
+        new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+          if (n.classList && n.classList.contains('fx-layer') && n.parentElement.closest('#work .label')) window.__layers++;
+        }))).observe(document.querySelector('#work .label'), { childList: true });
+      });
       const label = page.locator('#work .label');
       await label.scrollIntoViewIfNeeded();
-      await expect(page.locator('#work .label .fx-layer')).toHaveCount(0, { timeout: 4000 });
       await expect(label).toHaveAttribute('data-fx-done', '');
+      await expect(page.locator('#work .label .fx-layer')).toHaveCount(0, { timeout: 4000 });
+      expect(await page.evaluate(() => window.__layers)).toBe(1);
+      await page.locator('#top').scrollIntoViewIfNeeded();
+      await label.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      await expect(page.locator('#work .label .fx-layer')).toHaveCount(0);
+      expect(await page.evaluate(() => window.__layers)).toBe(1);
+    });
+
+    test('label layer colours: glyph cells transparent, text in the label colour', async ({ page }) => {
+      await page.goto(path);
+      const label = page.locator('#work .label');
+      await label.scrollIntoViewIfNeeded();
+      await expect(page.locator('#work .label .fx-layer .fx-g').first()).toBeAttached();
+      const c = await page.evaluate(() => {
+        const lab = document.querySelector('#work .label'), l = lab.querySelector('.fx-layer');
+        const g = l.querySelector('.fx-g');
+        const t = l.querySelector('.fx-t');
+        const idle = document.querySelector('#contact .label');
+        return { g: getComputedStyle(g).color, layer: getComputedStyle(l).color, t: t ? getComputedStyle(t).color : null, label: getComputedStyle(idle).color };
+      });
+      expect(c.g).toBe('rgba(0, 0, 0, 0)');
+      expect(c.layer).toBe(c.label);
+      if (c.t) expect(c.t).toBe(c.label);
     });
 
     test('intro causes no layout shift', async ({ page, browserName }) => {

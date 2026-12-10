@@ -782,7 +782,9 @@ h1 i { display: inline-block; }
   }
   .kicker { --fx-c: var(--accent); }
   .label { --fx-c: var(--muted); }
-  .label > .fx-layer { display: flex; align-items: center; gap: .75rem; }
+  .label > .fx-layer { display: flex; align-items: center; gap: .75rem; color: var(--fx-c); }
+  .label .fx-layer .fx-t { color: inherit; }
+  .label .fx-layer .fx-g { color: transparent; }
   .fx-layer .fx-t { color: inherit; }
   .fx-layer i { color: var(--accent); }
   .fx-g { position: relative; color: transparent; }
