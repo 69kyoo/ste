@@ -17,6 +17,8 @@ async function loadFully(page, path) {
     window.scrollTo(0, 0);
   });
   await page.waitForLoadState('networkidle');
+  // let reveal transitions finish so colour checks see final opacity
+  await page.waitForFunction(() => document.getAnimations().length === 0);
 }
 
 for (const p of pages) {
