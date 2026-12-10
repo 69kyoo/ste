@@ -138,3 +138,46 @@ test('switch to HU works with blocked storage', async ({ browser }) => {
   expect(errors).toEqual([]);
   await ctx.close();
 });
+
+test('English phrases on the Hungarian page are marked lang="en"', async ({ page }) => {
+  await page.goto('/');
+  for (const [sel, text] of [
+    ['h1', 'Designing the'],
+    ['.role', 'Junior Front-End Developer'],
+    ['.credential', 'IT Administration Technician'],
+    ['.tags li', 'Realtime multiplayer'],
+    ['.tags li', 'Physics'],
+  ]) {
+    const lang = await page.locator(sel, { hasText: text }).first().evaluate((el) => {
+      const e = el.closest('[lang]');
+      return e && e.getAttribute('lang');
+    });
+    expect(`${text}: ${lang}`).toBe(`${text}: en`);
+  }
+});
+
+test('language switch has an accessible name in its own language', async ({ page }) => {
+  await page.goto('/');
+  const hu = page.locator('a.lang');
+  await expect(hu).toHaveAttribute('aria-label', 'EN English');
+  await expect(hu).toHaveAttribute('lang', 'en');
+  await expect(hu).toHaveText('EN');
+  await page.goto('/en/');
+  const en = page.locator('a.lang');
+  await expect(en).toHaveAttribute('aria-label', 'HU Magyar');
+  await expect(en).toHaveAttribute('lang', 'hu');
+  await expect(en).toHaveText('HU');
+});
+
+test('redirect decision runs before the stylesheet, from /js/lang.js', async ({ page }) => {
+  await page.goto('/');
+  const order = await page.evaluate(() => {
+    const els = [...document.head.children];
+    return {
+      lang: els.findIndex((e) => e.tagName === 'SCRIPT' && e.getAttribute('src') === '/js/lang.js' && !e.defer && !e.async),
+      css: els.findIndex((e) => e.tagName === 'LINK' && e.rel === 'stylesheet'),
+    };
+  });
+  expect(order.lang).toBeGreaterThan(-1);
+  expect(order.lang).toBeLessThan(order.css);
+});

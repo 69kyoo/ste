@@ -49,7 +49,8 @@ for (const p of pages) {
 
     t('interface hooks used by later tasks', async ({ page }) => {
       await page.goto(path);
-      await expect(page.locator('html')).toHaveClass(/js/); // no-js or js; site.js swaps no-js for js; behaviour.spec covers both states
+      await expect(page.locator('html')).toHaveClass(/(^|\s)js(\s|$)/);
+      await expect(page.locator('html')).not.toHaveClass(/(^|\s)no-js(\s|$)/);
       expect(await page.evaluate(() => document.body.firstElementChild.matches('a.skip[href="#work"]'))).toBe(true);
       await expect(page.locator('nav.nav')).toHaveCount(1);
       await expect(page.locator('nav.nav a.nav-mail[href="mailto:business@richardatkari.hu"]')).toHaveCount(1);
