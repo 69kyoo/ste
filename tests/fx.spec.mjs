@@ -33,6 +33,37 @@ for (const path of paths) {
       })).toBe(true);
     });
 
+    const painted = () => {
+      const c = document.querySelector('.hero canvas.fx-field');
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) return true;
+      return false;
+    };
+    const bufferMatches = () => {
+      const h = document.querySelector('.hero'), c = h.querySelector('canvas.fx-field');
+      const d = Math.min(devicePixelRatio || 1, 2);
+      return Math.abs(c.width - Math.round(h.clientWidth * d)) <= 1 && Math.abs(c.height - Math.round(h.clientHeight * d)) <= 1;
+    };
+
+    test('field draws something', async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('.hero')).toHaveAttribute('data-fx', 'running');
+      expect(await page.evaluate(painted)).toBe(true);
+    });
+
+    test('reduced motion: field draws something and resizes with the hero', async ({ browser }) => {
+      const ctx = await browser.newContext({ reducedMotion: 'reduce', locale: 'hu-HU', baseURL: test.info().project.use.baseURL });
+      const p = await ctx.newPage();
+      await p.goto(path);
+      await expect(p.locator('.hero')).toHaveAttribute('data-fx', 'static');
+      expect(await p.evaluate(painted)).toBe(true);
+      await p.setViewportSize({ width: 900, height: 800 });
+      await expect.poll(() => p.evaluate(bufferMatches)).toBe(true);
+      expect(await p.evaluate(painted)).toBe(true);
+      await expect(p.locator('.hero')).toHaveAttribute('data-fx', 'static');
+      await ctx.close();
+    });
+
     test('reduced motion: static field, no fx class, no running animations', async ({ browser }) => {
       const ctx = await browser.newContext({ reducedMotion: 'reduce', locale: 'hu-HU', baseURL: test.info().project.use.baseURL });
       const p = await ctx.newPage();

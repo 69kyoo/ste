@@ -30,7 +30,7 @@
     var W = 0, H = 0, dpr = 1;
     var mx = FAR, my = FAR, sx = FAR, sy = FAR;
     var ripples = [];
-    var raf = 0, inView = true, visible = true;
+    var raf = 0, inView = true, visible = true, idleDrawn = false;
 
     function size() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -39,7 +39,8 @@
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (!raf) draw(performance.now());
+      idleDrawn = false;
+      draw(performance.now());
     }
 
     function draw(now) {
@@ -89,7 +90,10 @@
       if (mx > FAR / 2) { sx += (mx - sx) * SMOOTH; sy += (my - sy) * SMOOTH; }
       else { sx += (FAR - sx) * 0.02; sy += (FAR - sy) * 0.02; }
       ripples = ripples.filter(function (r) { return now - r.t < RIPPLE_LIFE; });
+      var idle = fine && mx <= FAR / 2 && sx < -500 && sy < -500 && !ripples.length;
+      if (idle && idleDrawn) return;
       draw(now);
+      idleDrawn = idle;
     }
 
     function sync() {
@@ -101,13 +105,13 @@
 
     size();
 
+    if (window.ResizeObserver) new ResizeObserver(size).observe(hero);
+    else window.addEventListener('resize', size);
+
     if (!animate) {
       hero.dataset.fx = 'static';
       return;
     }
-
-    if (window.ResizeObserver) new ResizeObserver(size).observe(hero);
-    else window.addEventListener('resize', size);
 
     function local(e) {
       var r = hero.getBoundingClientRect();
