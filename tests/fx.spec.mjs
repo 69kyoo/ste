@@ -51,6 +51,45 @@ for (const path of paths) {
       expect(await page.evaluate(painted)).toBe(true);
     });
 
+    const visibleText = (page, sel) => page.evaluate(s => { const n = document.querySelector(s).cloneNode(true); n.querySelectorAll('[aria-hidden="true"]').forEach(x => x.remove()); return n.textContent.replace(/\u00a0/g, ' ').trim(); }, sel);
+
+    test('hero title and role keep their real text while animating', async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('#hero-title .fx-layer')).toHaveCount(1);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Designing the codes.');
+      expect(await visibleText(page, '.hero .role')).toBe('Junior Front-End Developer & UI Designer');
+      await expect(page.locator('#hero-title .fx-layer')).toHaveCount(0, { timeout: 4000 });
+      await expect(page.locator('.hero .role .fx-layer')).toHaveCount(0, { timeout: 4000 });
+      await expect(page.locator('#hero-title')).toHaveText('Designing the codes.');
+    });
+
+    test('repeated hover never stacks overlays', async ({ page, isMobile }) => {
+      test.skip(isMobile, 'hover decode is pointer-fine only');
+      await page.goto(path);
+      await expect(page.locator('#hero-title .fx-layer')).toHaveCount(0, { timeout: 4000 });
+      for (let i = 0; i < 3; i++) { await page.locator('#hero-title').hover(); await page.mouse.move(0, 0); }
+      await page.locator('#hero-title').hover();
+      expect(await page.locator('#hero-title .fx-layer').count()).toBeLessThanOrEqual(1);
+      await expect(page.locator('#hero-title .fx-layer')).toHaveCount(0, { timeout: 4000 });
+      await expect(page.locator('#hero-title')).toHaveText('Designing the codes.');
+    });
+
+    test('section labels decode once when they come into view', async ({ page }) => {
+      await page.goto(path);
+      const label = page.locator('#work .label');
+      await label.scrollIntoViewIfNeeded();
+      await expect(page.locator('#work .label .fx-layer')).toHaveCount(0, { timeout: 4000 });
+      await expect(label).toHaveAttribute('data-fx-done', '');
+    });
+
+    test('intro causes no layout shift', async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'layout-shift entries are Chromium-only');
+      await page.goto(path);
+      await page.waitForTimeout(3000);
+      const cls = await page.evaluate(() => new Promise(r => { let s = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) s += e.value; }).observe({ type: 'layout-shift', buffered: true }); setTimeout(() => r(s), 100); }));
+      expect(cls).toBeLessThan(0.001);
+    });
+
     test('reduced motion: field draws something and resizes with the hero', async ({ browser }) => {
       const ctx = await browser.newContext({ reducedMotion: 'reduce', locale: 'hu-HU', baseURL: test.info().project.use.baseURL });
       const p = await ctx.newPage();
@@ -70,6 +109,7 @@ for (const path of paths) {
       await p.goto(path);
       await expect(p.locator('.hero')).toHaveAttribute('data-fx', 'static');
       await expect(p.locator('html')).not.toHaveClass(/(^|\s)fx(\s|$)/);
+      await expect(p.locator('.fx-layer')).toHaveCount(0);
       await p.waitForTimeout(500);
       expect(await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length)).toBe(0);
       await ctx.close();

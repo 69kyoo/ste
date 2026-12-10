@@ -141,7 +141,166 @@
     sync();
   }
 
+  /* ---- Decode and typing on text ------------------------------------------
+     The real text nodes stay where they are (made transparent by CSS while
+     .fx-decoding is set). All motion lives in an aria-hidden overlay, so the
+     accessible name and the layout never change. */
+  var GLYPHS = '!<>-_\\/[]{}=+*^?#01';
+  var NBSP = ' ';
+
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function glyph() { return GLYPHS.charAt(Math.floor(Math.random() * GLYPHS.length)); }
+  /* The real character keeps its width in the layer (so wrapping can never
+     differ from the real text); the glyph is painted over it from data-g. */
+  function gSpan(ch, faint) {
+    return '<span class="fx-g"' + (faint ? ' style="opacity:.25"' : '') + ' data-g="' + esc(glyph()).replace(/"/g, '&quot;') + '">' + esc(ch) + '</span>';
+  }
+  function isGap(c) { return c === ' ' || c === NBSP; }
+
+  /* Snapshot of el's children: [{tag, cls, text}], tag === null for text nodes. */
+  function snapshot(el) {
+    var parts = [];
+    for (var n = el.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3) parts.push({ tag: null, cls: '', text: n.nodeValue });
+      else if (n.nodeType === 1) parts.push({ tag: n.tagName.toLowerCase(), cls: n.className || '', text: n.textContent });
+    }
+    return parts;
+  }
+
+  /* Layer markup; pick(char, index) returns the HTML for one character. */
+  function layerHTML(parts, pick) {
+    var html = '', i = 0;
+    for (var p = 0; p < parts.length; p++) {
+      var part = parts[p], inner = '';
+      for (var c = 0; c < part.text.length; c++) inner += pick(part.text.charAt(c), i++);
+      var tag = part.tag || 'span';
+      var cls = part.tag ? part.cls : 'fx-t';
+      html += '<' + tag + (cls ? ' class="' + esc(cls) + '"' : '') + '>' + inner + '</' + tag + '>';
+    }
+    return html;
+  }
+
+  function mount(el) {
+    var layer = document.createElement('span');
+    layer.className = 'fx-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    el.classList.add('fx-decoding');
+    el.appendChild(layer);
+    return layer;
+  }
+  function unmount(el, layer) {
+    if (layer.parentNode) layer.parentNode.removeChild(layer);
+    el.classList.remove('fx-decoding');
+  }
+
+  function decode(el, ms) {
+    if (!el || el.classList.contains('fx-decoding')) return;
+    try {
+      var parts = snapshot(el);
+      var seeds = [], total = 0;
+      for (var p = 0; p < parts.length; p++) total += parts[p].text.length;
+      for (var s = 0; s < total; s++) seeds.push(Math.random() * 0.7);
+      var layer = mount(el);
+      layer.innerHTML = layerHTML(parts, function (ch) {
+        return isGap(ch) ? ch : gSpan(ch, true);
+      });
+      var t0 = 0, last = -1000;
+      var step = function (now) {
+        if (!t0) t0 = now;
+        var prog = (now - t0) / ms;
+        if (prog >= 1) { unmount(el, layer); return; }
+        if (now - last >= 45) {
+          last = now;
+          layer.innerHTML = layerHTML(parts, function (ch, i) {
+            if (isGap(ch)) return ch === NBSP ? NBSP : ' ';
+            if (prog >= seeds[i] + 0.3) return esc(ch);
+            if (prog < seeds[i]) return gSpan(ch, true);
+            return gSpan(ch, false);
+          });
+        }
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    } catch (e) {
+      el.classList.remove('fx-decoding');
+    }
+  }
+
+  function typeOut(el, startMs, perCharMs) {
+    if (!el || el.classList.contains('fx-decoding')) return;
+    try {
+      var parts = snapshot(el);
+      var total = 0;
+      for (var p = 0; p < parts.length; p++) total += parts[p].text.length;
+      var layer = mount(el);
+      var caret = '<span class="fx-caret"></span>';
+      var t0 = 0, shown = -1;
+      var step = function (now) {
+        if (!t0) t0 = now;
+        var n = Math.floor((now - t0 - startMs) / perCharMs);
+        n = Math.max(0, Math.min(total, n));
+        if (n >= total && now - t0 - startMs >= total * perCharMs) { unmount(el, layer); return; }
+        if (n !== shown) {
+          shown = n;
+          var html = '', left = n;
+          for (var q = 0; q < parts.length && left > 0; q++) {
+            var take = Math.min(left, parts[q].text.length);
+            html += layerHTML([{ tag: parts[q].tag, cls: parts[q].cls, text: parts[q].text.slice(0, take) }], function (ch) { return esc(ch); });
+            left -= take;
+          }
+          layer.innerHTML = html + caret;
+        }
+        requestAnimationFrame(step);
+      };
+      layer.innerHTML = caret;
+      requestAnimationFrame(step);
+    } catch (e) {
+      el.classList.remove('fx-decoding');
+    }
+  }
+
+  /* Start once the webfonts the hero text uses are in, so a late font swap can
+     never move the (visible) overlay. Forcing layout makes the browser request them. */
+  function whenFonts(cb) {
+    var done = false;
+    function go() { if (!done) { done = true; cb(); } }
+    if (!(document.fonts && document.fonts.ready)) { go(); return; }
+    void document.body.offsetHeight;
+    document.fonts.ready.then(go, go);
+    setTimeout(go, 1000);
+  }
+
+  function text(hero) {
+    var title = document.getElementById('hero-title');
+    var kicker = hero.querySelector('.kicker');
+    var role = hero.querySelector('.role');
+    decode(title, 1300);
+    decode(kicker, 900);
+    typeOut(role, 900, 30);
+    if (title && pointerFine()) title.addEventListener('pointerenter', function () { decode(title, 1300); });
+  }
+
+  function labels() {
+    var list = document.querySelectorAll('.section .label');
+    if (!list.length || !window.IntersectionObserver) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        e.target.setAttribute('data-fx-done', '');
+        decode(e.target, 600);
+      });
+    }, { threshold: 0.6 });
+    for (var i = 0; i < list.length; i++) io.observe(list[i]);
+  }
+
   /* ---- Boot -------------------------------------------------------------- */
   var hero = document.querySelector('section.hero');
   if (hero) field(hero);
+  if (motionOK()) {
+    if (hero) whenFonts(function () { text(hero); });
+    labels();
+  }
 })();
