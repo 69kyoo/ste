@@ -66,13 +66,20 @@ for (const path of paths) {
     test('repeated hover never stacks overlays', async ({ page, isMobile }) => {
       test.skip(isMobile, 'hover decode is pointer-fine only');
       await page.goto(path);
-      await expect(page.locator('#hero-title .fx-layer')).toHaveCount(0, { timeout: 4000 });
-      for (let i = 0; i < 3; i++) { await page.locator('#hero-title').hover(); await page.mouse.move(0, 0); }
-      await page.locator('#hero-title').hover();
-      await expect(page.locator('#hero-title .fx-layer')).toHaveCount(1);
-      expect(await page.locator('#hero-title .fx-layer').count()).toBeLessThanOrEqual(1);
-      await expect(page.locator('#hero-title .fx-layer')).toHaveCount(0, { timeout: 4000 });
-      await expect(page.locator('#hero-title')).toHaveText('Designing the codes.');
+      const layer = page.locator('#hero-title .fx-layer');
+      await layer.waitFor({ state: 'attached', timeout: 4000 });
+      await layer.waitFor({ state: 'detached', timeout: 4000 });
+      await expect(page.locator('.hero .role .fx-layer')).toHaveCount(0, { timeout: 4000 });
+      for (let i = 0; i < 2; i++) {
+        await page.mouse.move(0, 0);
+        await page.locator('#hero-title').hover();
+        await expect(layer).toHaveCount(1);
+        await page.mouse.move(0, 0);
+        await page.locator('#hero-title').hover();
+        await expect(layer).toHaveCount(1);
+        await expect(layer).toHaveCount(0, { timeout: 4000 });
+        await expect(page.locator('#hero-title')).toHaveText('Designing the codes.');
+      }
     });
 
     test('section labels decode once when they come into view', async ({ page }) => {
@@ -105,11 +112,12 @@ for (const path of paths) {
         const g = l.querySelector('.fx-g');
         const t = l.querySelector('.fx-t');
         const idle = document.querySelector('#contact .label');
+        if (!t) throw new Error('no .fx-t in label layer');
         return { g: getComputedStyle(g).color, layer: getComputedStyle(l).color, t: t ? getComputedStyle(t).color : null, label: getComputedStyle(idle).color };
       });
       expect(c.g).toBe('rgba(0, 0, 0, 0)');
       expect(c.layer).toBe(c.label);
-      if (c.t) expect(c.t).toBe(c.label);
+      expect(c.t).toBe(c.label);
     });
 
     test('intro causes no layout shift', async ({ page, browserName }) => {
