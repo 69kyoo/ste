@@ -11,7 +11,28 @@
   function pointerFine() { return query('(hover: hover) and (pointer: fine)'); }
   function forcedColors() { return query('(forced-colors: active)'); }
 
-  if (motionOK()) document.documentElement.classList.add('fx');
+  var root = document.documentElement;
+  if (motionOK()) root.classList.add('fx');
+  function fxOn() { return root.classList.contains('fx'); }
+  /* Reduced motion switched on while the page is open: stop everything. */
+  try {
+    var rm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var stop = function () {
+      if (!rm.matches) return;
+      root.classList.remove('fx', 'boot');
+      document.dispatchEvent(new Event('ra:motion'));
+      document.dispatchEvent(new Event('ra:booted'));
+    };
+    if (rm.addEventListener) rm.addEventListener('change', stop); else if (rm.addListener) rm.addListener(stop);
+  } catch (e) { /* old engine: nothing to watch */ }
+  /* While the boot screen (js/live.js) covers the page, the intro waits for it. */
+  function afterBoot(cb) {
+    if (!root.classList.contains('boot')) { cb(); return; }
+    var done = false;
+    function go() { if (!done) { done = true; cb(); } }
+    document.addEventListener('ra:booted', go);
+    setTimeout(go, 3000);
+  }
 
   /* ---- Dot field behind the hero ---------------------------------------- */
   function field(hero) {
@@ -217,7 +238,7 @@
   }
 
   function decode(el, ms) {
-    if (!el || forcedColors() || el.classList.contains('fx-decoding')) return;
+    if (!el || !fxOn() || forcedColors() || el.classList.contains('fx-decoding')) return;
     var layer = null;
     try {
       var parts = snapshot(el);
@@ -253,7 +274,7 @@
   }
 
   function typeOut(el, startMs, perCharMs) {
-    if (!el || forcedColors() || el.classList.contains('fx-decoding')) return;
+    if (!el || !fxOn() || forcedColors() || el.classList.contains('fx-decoding')) return;
     var layer = null;
     try {
       var parts = snapshot(el);
@@ -418,9 +439,9 @@
   var hero = document.querySelector('section.hero');
   if (hero) safely(function () { field(hero); });
   if (motionOK()) {
-    if (hero) safely(function () { whenFonts(function () { safely(function () { text(hero); }); }); });
+    if (hero) safely(function () { afterBoot(function () { whenFonts(function () { safely(function () { text(hero); }); }); }); });
     safely(labels);
-    safely(scan);
+    afterBoot(function () { safely(scan); });
     safely(cards, openCards);
   }
 })();

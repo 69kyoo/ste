@@ -20,7 +20,12 @@
     svg.setAttribute('class', 'px-defs'); deco(svg); svg.setAttribute('focusable', 'false');
     svg.innerHTML = '<filter id="px-filter" x="0" y="0"><feFlood x="4" y="4" height="2" width="2"/><feComposite width="9" height="9"/><feTile result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/><feMorphology operator="dilate" radius="4.5"/></filter>';
     document.body.appendChild(svg);
-    var toast = null, hide = 0, audio = null;
+    var hide = 0, audio = null;
+    /* the live region exists (empty) before anything is announced in it */
+    var toast = document.createElement('div');
+    toast.className = 'px-toast';
+    toast.setAttribute('role', 'status');
+    document.body.appendChild(toast);
 
     function chip(up) {
       try {
@@ -41,12 +46,6 @@
     function toggle() {
       var lit = root.classList.toggle('pixel');
       chip(lit);
-      if (!toast) {
-        toast = document.createElement('div');
-        toast.className = 'px-toast';
-        toast.setAttribute('role', 'status');
-        document.body.appendChild(toast);
-      }
       toast.innerHTML = lit
         ? (EN ? '8-bit mode on' : '8 bites mód bekapcsolva') + '<small>' + (EN ? 'Same code again, or Esc, switches it off.' : 'Ugyanez a kód vagy az Esc kikapcsolja.') + '</small>'
         : (EN ? '8-bit mode off' : '8 bites mód kikapcsolva');
@@ -56,9 +55,12 @@
     }
     var CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'], k = 0;
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && root.classList.contains('pixel')) { toggle(); return; }
+      if (e.key === 'Escape') { if (!e.defaultPrevented && root.classList.contains('pixel')) toggle(); return; }
+      if (e.repeat || /^(Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)) return;
       var key = e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      k = key === CODE[k] ? k + 1 : (key === CODE[0] ? 1 : 0);
+      if (key === CODE[k]) k++;
+      else if (key === 'ArrowUp') k = k >= 2 && CODE[k] === 'ArrowDown' ? 2 : 1;
+      else k = 0;
       if (k === CODE.length) { k = 0; toggle(); }
     });
     $$('.hero-portrait, .about-portrait').forEach(function (fig) {
@@ -78,14 +80,19 @@
     if (!btn) return;
     var loadedCalm = false;
     try { loadedCalm = localStorage.getItem('motion') === 'off'; } catch (e) { /* storage blocked */ }
-    btn.setAttribute('aria-pressed', loadedCalm ? 'true' : 'false');
+    function label(paused) {
+      btn.dataset.paused = paused ? 'true' : 'false';
+      btn.textContent = paused ? btn.getAttribute('data-resume') : btn.getAttribute('data-pause');
+    }
+    label(loadedCalm);
     btn.addEventListener('click', function () {
-      var pause = btn.getAttribute('aria-pressed') !== 'true';
+      var pause = btn.dataset.paused !== 'true';
       try { if (pause) localStorage.setItem('motion', 'off'); else localStorage.removeItem('motion'); } catch (e) { /* session only */ }
-      btn.setAttribute('aria-pressed', pause ? 'true' : 'false');
+      label(pause);
       if (pause) {
         root.classList.remove('fx', 'boot');
         document.dispatchEvent(new Event('ra:motion'));
+        document.dispatchEvent(new Event('ra:booted'));
       } else if (loadedCalm || !FX.motionOK()) {
         location.reload();
       } else {
@@ -98,7 +105,8 @@
   safely(pixelMode);
   safely(motionSwitch);
 
-  if (!on()) { root.classList.remove('boot'); return; }
+  function booted() { root.classList.remove('boot'); document.dispatchEvent(new Event('ra:booted')); }
+  if (!on()) { booted(); return; }
 
   var fine = FX.pointerFine();
   var vw = window.innerWidth, vh = window.innerHeight;
@@ -107,11 +115,13 @@
   /* ---- Boot screen: once per session (flag set by js/lang.js) ----------- */
   function boot() {
     if (!root.classList.contains('boot')) return;
+    /* too late: the CSS failsafe has already shown the page, never cover it again */
+    if (window.performance && performance.now() > 2500) { booted(); return; }
     var lines = [
       '&gt; ssh richardatkari.hu',
       '&gt; ' + (EN ? 'loading fonts ........' : 'betűtípusok .........') + ' <b>ok</b>',
       '&gt; ' + (EN ? 'mounting canvas ......' : 'canvas csatolása ....') + ' <b>ok</b>',
-      '&gt; ' + (EN ? 'decoding identity ....' : 'identitás dekódolása') + ' <b>ok</b>'
+      '&gt; ' + (EN ? 'decoding identity ....' : 'identitás dekódolása.') + ' <b>ok</b>'
     ];
     var el = deco(document.createElement('div'));
     el.className = 'boot-screen';
@@ -125,10 +135,7 @@
       if (opened) return;
       opened = true;
       el.classList.add('open');
-      setTimeout(function () {
-        var h1 = document.getElementById('hero-title');
-        if (h1 && on()) FX.decode(h1, 1300);
-      }, 120);
+      setTimeout(booted, 120);
       setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 900);
     }
     function tick(now) {
@@ -145,15 +152,14 @@
         big.innerHTML = 'Designing the <i>codes.</i>';
         log.appendChild(big);
         setTimeout(finish, 380);
-      } catch (e) { if (el.parentNode) el.parentNode.removeChild(el); }
+      } catch (e) { if (el.parentNode) el.parentNode.removeChild(el); booted(); }
     }
     requestAnimationFrame(tick);
     /* A background tab never runs rAF: never leave the curtain closed. */
     setTimeout(function () { if (el.parentNode) finish(); }, 2500);
   }
   safely(boot);
-  /* the opening closes the curtain only once; a later removal by the switch is harmless */
-  setTimeout(function () { root.classList.remove('boot'); }, 3000);
+  setTimeout(function () { if (root.classList.contains('boot')) booted(); }, 3000);
 
   /* ---- Decorative layers -------------------------------------------------- */
   var bar = deco(document.createElement('div')); bar.className = 'lv-progress';
@@ -356,7 +362,9 @@
   var lastY = window.scrollY, vel = 0, lastBg = -1000, dirty = true;
   /* geometry only changes with scroll or resize: everything else skips it */
   window.addEventListener('scroll', function () { dirty = true; }, { passive: true });
-  window.addEventListener('resize', function () { dirty = true; });
+  window.addEventListener('resize', function () { dirty = true; half = 0; });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { half = 0; });
+  var lastT = 0;
   function frame(t) {
     requestAnimationFrame(frame);
     if (!on()) return;
@@ -371,16 +379,19 @@
       var sRects = geo ? secs.map(function (s) { return s.el.getBoundingClientRect(); }) : null;
       if (trackOn && !half) half = track.scrollWidth / 2;
 
-      /* write */
+      /* write (speeds are per 60 Hz frame, scaled to the real frame time) */
+      var step = lastT ? clamp((t - lastT) / 16.7, 0.25, 4) : 1;
+      lastT = t;
       vel += ((sy - lastY) - vel) * 0.15; lastY = sy;
       bar.style.transform = 'scaleX(' + (max > 0 ? clamp(sy / max, 0, 1) : 0).toFixed(4) + ')';
       if (light && pointer) {
-        lx += (tx - lx) * 0.12; ly += (ty - ly) * 0.12;
+        var ease = 1 - Math.pow(0.88, step);
+        lx += (tx - lx) * ease; ly += (ty - ly) * ease;
         light.style.transform = 'translate3d(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px,0)';
       }
       if (t - lastBg >= 32) { lastBg = t; drawBg(t, sy); } /* ~30 fps is plenty for a slow drift */
       if (trackOn && half) {
-        mx -= 0.55 + Math.min(Math.abs(vel), 60) * 0.35;
+        mx -= (0.55 + Math.min(Math.abs(vel), 60) * 0.35) * step;
         if (mx <= -half) mx += half;
         track.style.transform = 'translate3d(' + mx.toFixed(1) + 'px,0,0)';
       }

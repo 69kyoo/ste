@@ -38,7 +38,7 @@
       if (e.target.closest && e.target.closest('a')) setOpen(false, false);
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && isOpen()) { setOpen(false, true); }
+      if (e.key === 'Escape' && isOpen()) { e.preventDefault(); setOpen(false, true); }
     });
     document.addEventListener('click', function (e) {
       if (isOpen() && !btn.contains(e.target) && !menu.contains(e.target)) setOpen(false, false);

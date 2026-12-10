@@ -920,7 +920,7 @@ h1 i { display: inline-block; }
 .marquee b { font: 400 .45em/1 var(--font-mono); color: var(--accent); vertical-align: middle; }
 
 .motion-toggle {
-  padding: 0;
+  padding: .4rem 0;
   border: 0;
   background: none;
   color: inherit;
@@ -930,8 +930,8 @@ h1 i { display: inline-block; }
   transition: color .2s;
 }
 .motion-toggle:hover { color: var(--text); }
-.motion-toggle::before { content: "❚❚"; display: inline-block; margin-right: .6em; letter-spacing: -.1em; color: var(--accent); }
-.motion-toggle[aria-pressed="true"]::before { content: "▶"; }
+.motion-toggle::before { content: "❚❚"; content: "❚❚" / ""; display: inline-block; margin-right: .6em; letter-spacing: -.1em; color: var(--accent); }
+.motion-toggle[data-paused="true"]::before { content: "▶"; content: "▶" / ""; }
 .no-js .motion-toggle { display: none; }
 @media (prefers-reduced-motion: reduce) { .motion-toggle { display: none; } }
 
@@ -1003,7 +1003,7 @@ h1 i { display: inline-block; }
   .pixel .lv-light { border-radius: 0; }
 
   /* section transitions: big outlined number + a sweep line */
-  .fx #work, .fx #about, .fx #skills, .fx #contact { position: relative; isolation: isolate; overflow-x: clip; }
+  .fx #work, .fx #about, .fx #skills, .fx #contact { position: relative; isolation: isolate; overflow-x: hidden; overflow-x: clip; }
   .fx .lv-num {
     display: block; position: absolute; z-index: -1; top: -.12em; right: -.04em; pointer-events: none;
     font: 400 clamp(10rem, 4rem + 22vw, 26rem)/1 var(--font-display); letter-spacing: -.04em;
@@ -1028,14 +1028,14 @@ h1 i { display: inline-block; }
   .fx .lv-h.lv-on i { background-size: 100% 2px; }
 
   /* about: words light up with the scroll */
-  .fx .lv-words .lv-w { opacity: .18; transition: opacity .35s; }
+  .fx .lv-words .lv-w { opacity: .32; transition: opacity .35s; }
   .fx .lv-words .lv-w.lit { opacity: 1; }
 
   /* lists build up one item at a time */
   .fx .skill-group li, .fx .facts .chips li {
     opacity: 0; transform: translateY(10px);
     transition: opacity .5s var(--ease), transform .5s var(--ease), color .2s;
-    transition-delay: calc(var(--i, 0) * 70ms + 250ms);
+    transition-delay: calc(var(--i, 0) * 70ms + 250ms), calc(var(--i, 0) * 70ms + 250ms), 0s;
   }
   .fx .skill-group.is-in li, .fx .facts.is-in .chips li { opacity: 1; transform: none; }
   .fx .skill-group { position: relative; border-top-color: transparent; }
@@ -1054,7 +1054,7 @@ h1 i { display: inline-block; }
   .fx .hero-portrait picture { display: block; transform: translate3d(var(--hx, 0px), var(--hy, 0px), 0); transition: transform .9s var(--ease); }
 
   /* magnetic buttons */
-  .fx .lv-mag { transform: translate3d(var(--gx, 0px), var(--gy, 0px), 0); transition: transform .35s var(--ease), background-color .25s, color .25s, border-color .25s; }
+  .fx .lv-mag { transform: translate3d(var(--gx, 0px), var(--gy, 0px), 0); transition: transform .35s var(--ease), opacity .55s var(--ease), background-color .25s, color .25s, border-color .25s; }
 
   /* nav: underline draws in */
   .fx #menu a { position: relative; }
@@ -1065,7 +1065,7 @@ h1 i { display: inline-block; }
   .fx #menu a:hover::after, .fx #menu a:focus-visible::after { transform: scaleX(1); }
 
   /* small things that keep breathing */
-  .fx .site-footer a span { display: inline-block; animation: lv-bob 2.4s ease-in-out infinite; }
+  .fx .site-footer a > span[aria-hidden] { display: inline-block; animation: lv-bob 2.4s ease-in-out infinite; }
   @keyframes lv-bob { 50% { transform: translateY(-4px); } }
   /* ambient loops animate only transform and opacity, so they never repaint */
   .fx .brand-mark { position: relative; }

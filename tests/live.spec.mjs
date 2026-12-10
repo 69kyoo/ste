@@ -67,26 +67,58 @@ for (const path of paths) {
     });
 
     test('footer switch pauses all motion, remembers it, and resumes', async ({ page }) => {
+      const words = path === '/' ? ['Animációk szüneteltetése', 'Animációk folytatása'] : ['Pause animations', 'Resume animations'];
       await page.goto(path);
       const btn = page.locator('.motion-toggle');
-      await expect(btn).toHaveAttribute('aria-pressed', 'false');
+      await expect(btn).toHaveText(words[0]);
+      await expect(btn).toHaveAccessibleName(words[0]);
       await btn.click();
-      await expect(btn).toHaveAttribute('aria-pressed', 'true');
+      await expect(btn).toHaveText(words[1]);
+      await expect(btn).toHaveAccessibleName(words[1]);
       await expect(page.locator('html')).not.toHaveClass(/(^|\s)fx(\s|$)/);
       await expect(page.locator('.hero')).toHaveAttribute('data-fx', 'paused');
       for (const h of await page.locator('main h2').all()) await expect(h).toHaveCSS('opacity', '1');
+      // nothing decodes any more, not even what scrolls into view
+      await page.locator('#skills').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(600);
+      await expect(page.locator('.fx-layer')).toHaveCount(0);
       await page.reload();
       await expect(page.locator('html')).not.toHaveClass(/(^|\s)fx(\s|$)/);
       await expect(page.locator('.hero')).toHaveAttribute('data-fx', 'static');
-      await expect(page.locator('.motion-toggle')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.motion-toggle')).toHaveText(words[1]);
       await Promise.all([page.waitForEvent('load'), page.locator('.motion-toggle').click()]);
       await expect(page.locator('html')).toHaveClass(/(^|\s)fx(\s|$)/);
-      await expect(page.locator('.motion-toggle')).toHaveAttribute('aria-pressed', 'false');
+      await expect(page.locator('.motion-toggle')).toHaveText(words[0]);
+    });
+
+    test('reduced motion switched on mid-visit stops everything', async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('html')).toHaveClass(/(^|\s)fx(\s|$)/);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await expect(page.locator('html')).not.toHaveClass(/(^|\s)fx(\s|$)/);
+      await page.waitForTimeout(4500);
+      await expect(page.locator('.fx-layer')).toHaveCount(0);
+    });
+
+    test('Escape that closes the mobile menu leaves 8-bit mode alone', async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.goto(path);
+      await page.locator('.hero-portrait').click({ clickCount: 1 });
+      for (let i = 0; i < 4; i++) await page.locator('.hero-portrait').click();
+      await expect(page.locator('html')).toHaveClass(/(^|\s)pixel(\s|$)/);
+      await page.locator('.menu-btn').click();
+      await expect(page.locator('.menu-btn')).toHaveAttribute('aria-expanded', 'true');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.menu-btn')).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('html')).toHaveClass(/(^|\s)pixel(\s|$)/);
     });
 
     test('8-bit mode: Konami code on, Esc off, with a status message', async ({ page }) => {
       await page.goto(path);
       await page.locator('body').click({ position: { x: 5, y: 300 } });
+      // a stray extra Up and Shift presses must not break the code
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('Shift');
       for (const k of KONAMI) await page.keyboard.press(k);
       await expect(page.locator('html')).toHaveClass(/(^|\s)pixel(\s|$)/);
       const toast = page.locator('.px-toast');
