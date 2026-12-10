@@ -11,9 +11,17 @@
     var isBot = /bot|crawl|spider|slurp|lighthouse/i.test(navigator.userAgent || '');
     var first = (navigator.languages && navigator.languages[0]) || navigator.language || '';
 
-    if (isHu && !read() && !isBot && first && !/^hu/i.test(first)) {
-      location.replace('/en/' + location.hash);
-      return;
+    function fromThisSite() {
+      try { return !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) { return false; }
+    }
+
+    if (isHu && !isBot && !fromThisSite()) {
+      var stored = read();
+      var goEn = stored === 'en' || (!stored && first && !/^hu/i.test(first));
+      if (goEn) {
+        location.replace('/en/' + location.hash);
+        return;
+      }
     }
 
     var link = document.querySelector('a.lang');

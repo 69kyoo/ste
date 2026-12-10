@@ -107,3 +107,34 @@ test('script is loaded deferred on both pages', async ({ page }) => {
     await expect(page.locator('script[src="/js/site.js"][defer]')).toHaveCount(1);
   }
 });
+
+test('stored en choice sends / to /en/', async ({ browser }) => {
+  const { ctx, page } = await ctxPage(browser, { locale: 'hu-HU' }, () => { try { localStorage.setItem('lang', 'en'); } catch {} });
+  await page.goto('/#work');
+  await expect(page).toHaveURL(/\/en\/#work$/);
+  await ctx.close();
+});
+
+test('stored en choice does not redirect bots', async ({ browser }) => {
+  const { ctx, page } = await ctxPage(browser, { locale: 'hu-HU', userAgent: 'Mozilla/5.0 (compatible; Googlebot/2.1)' }, () => { try { localStorage.setItem('lang', 'en'); } catch {} });
+  await page.goto('/');
+  await page.waitForTimeout(300);
+  expect(new URL(page.url()).pathname).toBe('/');
+  await ctx.close();
+});
+
+test('switch to HU works with blocked storage', async ({ browser }) => {
+  const { ctx, page } = await ctxPage(browser, { locale: 'en-US' }, () => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });
+  });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto('/en/');
+  await page.locator('.lang').click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.waitForTimeout(400);
+  expect(new URL(page.url()).pathname).toBe('/');
+  await expect(page.locator('h1')).toBeVisible();
+  expect(errors).toEqual([]);
+  await ctx.close();
+});
