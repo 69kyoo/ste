@@ -7,6 +7,8 @@ export default defineConfig({
   testDir: '.',
   testMatch: '*.spec.mjs',
   reporter: 'list',
+  // @external tests need network: run them with --grep @external
+  grepInvert: process.argv.some((a) => a.includes('@external')) ? undefined : /@external/,
   use: { baseURL: base, locale: 'hu-HU' },
   webServer: { command: 'node serve.mjs', url: base, reuseExistingServer: false },
   projects: [

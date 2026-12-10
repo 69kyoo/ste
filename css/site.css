@@ -735,3 +735,25 @@ h1 i { display: inline-block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- 404 ---------- */
+.nf {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4rem var(--gutter);
+  max-width: var(--max);
+  margin: 0 auto;
+}
+.nf h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: var(--step-5);
+  line-height: .95;
+  margin: 0 0 1.25rem;
+}
+.nf h1 i { color: var(--accent); }
+.nf .intro { margin: 0 0 .5rem; }
+.nf .actions { margin-top: 1.5rem; }
