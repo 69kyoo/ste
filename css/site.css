@@ -808,3 +808,64 @@ h1 i { display: inline-block; }
   }
   @keyframes fx-blink { 50% { opacity: 0; } }
 }
+
+/* portrait scanline, project cards: monitor lines, wipe, glitch, caret */
+@media screen {
+  .project-media { position: relative; }
+  .project-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 3px);
+    pointer-events: none;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .fx .hero-portrait { position: relative; }
+  /* The pseudo-element is as tall as the portrait and only translates (an
+     animated top/height would count as layout shift); the 2px line and its
+     glow are painted at its top edge. */
+  .fx .hero-portrait.fx-scan::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(var(--accent), var(--accent)) 0 0 / 100% 2px no-repeat,
+      radial-gradient(closest-side, rgba(240, 160, 106, .6), transparent) 50% -17px / 106% 36px no-repeat;
+    opacity: 0;
+    pointer-events: none;
+    animation: fx-scan 1.2s .4s cubic-bezier(.7, 0, .2, 1) forwards;
+  }
+  .fx .hero-portrait.fx-scan img { animation: fx-flash 1.2s .4s ease-out 1; }
+  @keyframes fx-scan {
+    0% { transform: translateY(0); opacity: 1; }
+    92% { opacity: 1; }
+    100% { transform: translateY(100%); opacity: 0; }
+  }
+  @keyframes fx-flash { 0%, 100% { filter: none; } 15% { filter: brightness(1.15); } }
+
+  .fx .project-media:not(.fx-in) { clip-path: inset(0 100% 0 0); }
+  .fx .project-media.fx-in { animation: fx-wipe 1.1s cubic-bezier(.7, 0, .2, 1); }
+  @keyframes fx-wipe {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+  }
+
+  .fx .project-link .arrow::after {
+    content: "_";
+    margin-left: .15em;
+    animation: fx-blink 1s steps(1) infinite;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .fx .project:hover .project-media img { animation: fx-glitch .5s steps(2) 1; }
+  }
+  @keyframes fx-glitch {
+    0% { clip-path: inset(10% 0 70% 0); translate: -8px 0; filter: hue-rotate(20deg); }
+    25% { clip-path: inset(60% 0 10% 0); translate: 8px 0; }
+    50% { clip-path: inset(30% 0 40% 0); translate: -4px 0; filter: saturate(2); }
+    75% { clip-path: inset(80% 0 2% 0); translate: 5px 0; }
+    100% { clip-path: inset(0); translate: 0 0; filter: none; }
+  }
+}

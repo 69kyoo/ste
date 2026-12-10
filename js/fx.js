@@ -302,11 +302,68 @@
     for (var i = 0; i < list.length; i++) io.observe(list[i]);
   }
 
+  /* Portrait is never hidden: the scanline (CSS) only sweeps over it. */
+  function scan() {
+    var pic = document.querySelector('.hero-portrait');
+    if (pic) pic.classList.add('fx-scan');
+  }
+
+  /* Card media wipe. Like site.js's reveal, a fast jump can pass a card
+     without it ever intersecting, so anything above the viewport is settled
+     by a scroll sweep. */
+  function cards() {
+    var list = document.querySelectorAll('.project');
+    var pending = [], hosts = [];
+    for (var i = 0; i < list.length; i++) {
+      var media = list[i].querySelector('.project-media');
+      if (media) { pending.push(media); hosts.push(list[i]); }
+      var h3 = list[i].querySelector('h3');
+      if (h3 && pointerFine()) list[i].addEventListener('pointerenter', (function (t) {
+        return function () { decode(t, 500); };
+      })(h3));
+    }
+    if (!pending.length) return;
+    var io = null;
+    function show(el) {
+      var k = pending.indexOf(el);
+      if (k < 0) return;
+      el.classList.add('fx-in');
+      if (io) io.unobserve(hosts[k]);
+      pending.splice(k, 1);
+      hosts.splice(k, 1);
+    }
+    if (!window.IntersectionObserver) { pending.slice().forEach(show); return; }
+    /* A clipped element reports no intersection, so the unclipped card is observed. */
+    io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var k = hosts.indexOf(e.target);
+        if (k > -1) show(pending[k]);
+      });
+    }, { threshold: 0.2 });
+    hosts.forEach(function (el) { io.observe(el); });
+    var queued = false;
+    function sweep() {
+      queued = false;
+      pending.slice().forEach(function (el) {
+        if (el.getBoundingClientRect().bottom < 0) show(el);
+      });
+      if (!pending.length) window.removeEventListener('scroll', onScroll);
+    }
+    function onScroll() {
+      if (!queued) { queued = true; requestAnimationFrame(sweep); }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
   /* ---- Boot -------------------------------------------------------------- */
   var hero = document.querySelector('section.hero');
   if (hero) field(hero);
   if (motionOK()) {
     if (hero) whenFonts(function () { text(hero); });
     labels();
+    scan();
+    cards();
   }
 })();

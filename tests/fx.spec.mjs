@@ -152,5 +152,79 @@ for (const path of paths) {
       expect(await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length)).toBe(0);
       await ctx.close();
     });
+
+    test('portrait is painted at once and gets a scanline', async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('.hero-portrait')).toHaveClass(/fx-scan/);
+      const img = page.locator('.hero-portrait img');
+      await expect(img).toHaveCSS('opacity', '1');
+      await expect(img).toHaveCSS('clip-path', 'none');
+      const line = await page.evaluate(() => {
+        const s = getComputedStyle(document.querySelector('.hero-portrait'), '::after');
+        return { anim: s.animationName, dur: s.animationDuration, delay: s.animationDelay };
+      });
+      expect(line).toEqual({ anim: 'fx-scan', dur: '1.2s', delay: '0.4s' });
+    });
+
+    test('cards wipe in when scrolled to and end fully visible', async ({ page }) => {
+      await page.goto(path);
+      const media = page.locator('.project-media').first();
+      await expect(media).not.toHaveClass(/fx-in/);
+      await expect(media).toHaveCSS('clip-path', 'inset(0px 100% 0px 0px)');
+      await media.scrollIntoViewIfNeeded();
+      await expect(media).toHaveClass(/fx-in/);
+      await expect(media).toHaveCSS('clip-path', /^(none|inset\(0(px)?\))$/, { timeout: 3000 });
+    });
+
+    test('cards are fully visible after jumping to the end', async ({ page }) => {
+      await page.goto(path);
+      await page.keyboard.press('End');
+      for (const m of await page.locator('.project-media').all()) {
+        await expect(m).toHaveClass(/fx-in/, { timeout: 3000 });
+        await expect(m).toHaveCSS('clip-path', /^(none|inset\(0(px)?\))$/, { timeout: 3000 });
+      }
+    });
+
+    test('monitor lines never eat clicks', async ({ page }) => {
+      await page.goto(path);
+      const m = page.locator('.project-media').first();
+      await expect(m).toHaveCSS('position', 'relative');
+      const s = await m.evaluate(el => { const c = getComputedStyle(el, '::after'); return { pe: c.pointerEvents, bg: c.backgroundImage }; });
+      expect(s.pe).toBe('none');
+      expect(s.bg).toContain('repeating-linear-gradient');
+    });
+
+    test('card hover decodes the project title once', async ({ page, isMobile }) => {
+      test.skip(isMobile, 'hover decode is pointer-fine only');
+      await page.goto(path);
+      const card = page.locator('.project').first();
+      await card.scrollIntoViewIfNeeded();
+      const h3 = card.locator('h3');
+      const name = await h3.textContent();
+      await page.mouse.move(0, 0);
+      await card.hover();
+      await expect(h3.locator('.fx-layer')).toHaveCount(1);
+      await expect(h3.locator('.fx-layer')).toHaveAttribute('aria-hidden', 'true');
+      await expect(h3.locator('.fx-layer')).toHaveCount(0, { timeout: 3000 });
+      await expect(h3).toHaveText(name);
+    });
+
+    test('print and no-JS never clip the cards', async ({ page, browser }) => {
+      await page.goto(path);
+      await page.emulateMedia({ media: 'print' });
+      for (const m of await page.locator('.project-media').all()) await expect(m).toHaveCSS('clip-path', 'none');
+      const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL: test.info().project.use.baseURL });
+      const p = await ctx.newPage(); await p.goto(path);
+      for (const m of await p.locator('.project-media').all()) await expect(m).toHaveCSS('clip-path', 'none');
+      await ctx.close();
+    });
+
+    test('reduced motion: no scan class, cards never clipped', async ({ browser }) => {
+      const ctx = await browser.newContext({ reducedMotion: 'reduce', baseURL: test.info().project.use.baseURL });
+      const p = await ctx.newPage(); await p.goto(path);
+      await expect(p.locator('.hero-portrait')).not.toHaveClass(/fx-scan/);
+      for (const m of await p.locator('.project-media').all()) await expect(m).toHaveCSS('clip-path', 'none');
+      await ctx.close();
+    });
   });
 }
