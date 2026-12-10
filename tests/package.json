@@ -1,0 +1,15 @@
+{
+  "name": "portfolio-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": {
+    "@playwright/test": "1.65",
+    "@axe-core/playwright": "*",
+    "html-validate": "*",
+    "lighthouse": "*",
+    "@fontsource/instrument-serif": "*",
+    "@fontsource-variable/inter": "*",
+    "@fontsource/jetbrains-mono": "*"
+  }
+}
