@@ -266,14 +266,15 @@ for (const path of paths) {
       expect(c).toBe('rgba(0, 0, 0, 0)');
     });
 
-    test('nothing animates forever at rest', async ({ page }) => {
-      const infinite = () => document.getAnimations().filter(a => a.effect.getComputedTiming().iterations === Infinity).length;
+    test('the footer switch stops everything that runs forever', async ({ page }) => {
+      const infinite = () => document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().iterations === Infinity).length;
       await page.goto(path);
-      await expect(page.locator('.fx-layer')).toHaveCount(0, { timeout: 5000 });
-      await page.waitForTimeout(1800);
+      await expect.poll(() => page.evaluate(infinite)).toBeGreaterThan(0);
+      await page.locator('.motion-toggle').click();
+      await page.waitForTimeout(300);
       expect(await page.evaluate(infinite)).toBe(0);
       await page.locator('.project').first().scrollIntoViewIfNeeded();
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(800);
       expect(await page.evaluate(infinite)).toBe(0);
     });
 

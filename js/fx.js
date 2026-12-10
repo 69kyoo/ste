@@ -5,7 +5,9 @@
   function query(q) {
     try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch (e) { return false; }
   }
-  function motionOK() { return query('(prefers-reduced-motion: no-preference)'); }
+  /* The footer switch (js/live.js) stores motion=off; that counts as reduced motion. */
+  function calm() { try { return localStorage.getItem('motion') === 'off'; } catch (e) { return false; } }
+  function motionOK() { return query('(prefers-reduced-motion: no-preference)') && !calm(); }
   function pointerFine() { return query('(hover: hover) and (pointer: fine)'); }
   function forcedColors() { return query('(forced-colors: active)'); }
 
@@ -111,7 +113,7 @@
     }
 
     function sync() {
-      var run = inView && visible;
+      var run = inView && visible && document.documentElement.classList.contains('fx');
       hero.dataset.fx = run ? 'running' : 'paused';
       if (run && !raf) raf = requestAnimationFrame(frame);
       else if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -145,6 +147,7 @@
       ripples.push({ x: p.x, y: p.y, t: performance.now() });
     });
 
+    document.addEventListener('ra:motion', sync);
     document.addEventListener('visibilitychange', function () {
       visible = document.visibilityState === 'visible';
       sync();
@@ -364,7 +367,17 @@
     /* Until the page has loaded (and a deep link or restored scroll position
        has been applied), whatever is on screen was there from the start. */
     var settled = document.readyState === 'complete';
-    if (!settled) window.addEventListener('load', function () { setTimeout(function () { settled = true; }, 150); });
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    function onScreenNow() {
+      hosts.slice().forEach(function (host) {
+        var r = host.getBoundingClientRect();
+        var seen = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+        if (r.height > 0 && seen >= r.height * 0.2) show(pending[hosts.indexOf(host)], true);
+      });
+    }
+    /* Checked by geometry too, so a slow observer callback cannot turn a
+       restored position into a wipe. */
+    if (!settled) window.addEventListener('load', function () { setTimeout(function () { onScreenNow(); settled = true; }, 150); });
     io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
@@ -373,12 +386,7 @@
       });
     }, { threshold: 0.2 });
     /* Cards that are already on screen now (deep link, restored scroll) just appear. */
-    var vh = window.innerHeight || document.documentElement.clientHeight;
-    hosts.slice().forEach(function (host) {
-      var r = host.getBoundingClientRect();
-      var seen = Math.min(r.bottom, vh) - Math.max(r.top, 0);
-      if (r.height > 0 && seen >= r.height * 0.2) show(pending[hosts.indexOf(host)], true);
-    });
+    onScreenNow();
     hosts.forEach(function (el) { io.observe(el); });
     var queued = false;
     function sweep() {
@@ -406,6 +414,7 @@
   function safely(fn, onFail) {
     try { fn(); } catch (e) { if (onFail) try { onFail(); } catch (e2) {} }
   }
+  window.raFx = { decode: decode, motionOK: motionOK, pointerFine: pointerFine };
   var hero = document.querySelector('section.hero');
   if (hero) safely(function () { field(hero); });
   if (motionOK()) {
