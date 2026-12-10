@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const port = process.env.PORT || 4173;
+const port = process.env.PORT || 4317;
 const base = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
@@ -8,7 +8,7 @@ export default defineConfig({
   testMatch: '*.spec.mjs',
   reporter: 'list',
   use: { baseURL: base, locale: 'hu-HU' },
-  webServer: { command: 'node serve.mjs', url: base, reuseExistingServer: true },
+  webServer: { command: 'node serve.mjs', url: base, reuseExistingServer: false },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
