@@ -1,0 +1,72 @@
+// node build.mjs [--models] [--products dir] [--inline file.html]
+//   --models   rebuild the GLBs with Blender (PYTHON must point at a python with bpy + pillow)
+//   --products another product folder (default: ./products)
+//   --inline   write one self-contained HTML file instead of ../../kartya
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import * as esbuild from 'esbuild';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { dedup, prune, resample, meshopt } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const site = path.resolve(here, '../..');
+const arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1]; };
+const src = path.resolve(arg('--products') || path.join(here, 'products'));
+const inlineTo = arg('--inline');
+const out = inlineTo ? path.join(src, '.build') : path.join(site, 'kartya');
+const read = (f) => fs.readFileSync(f, 'utf8');
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+fs.mkdirSync(out, { recursive: true });
+
+const catalog = JSON.parse(read(path.join(src, 'catalog.json')));
+await MeshoptEncoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+
+const products = [];
+for (const id of catalog.products) {
+  const dir = path.join(src, id), work = path.join(dir, '.cache'), dest = path.join(out, 'products', id);
+  if (process.argv.includes('--models') || !fs.existsSync(path.join(work, 'card.glb'))) {
+    execFileSync(process.env.PYTHON || 'python3', [path.join(here, 'build_card.py'), path.join(dir, 'layout.json'), work], { stdio: 'inherit' });
+  }
+  const doc = await io.read(path.join(work, 'card.glb'));
+  await doc.transform(dedup(), resample(), prune({ keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+  fs.mkdirSync(dest, { recursive: true });
+  await io.write(path.join(dest, 'card.glb'), doc);
+  const time = JSON.parse(read(path.join(work, 'timeline.json'))), text = JSON.parse(read(path.join(dir, 'content.json')));
+  const steps = time.steps.map((t) => {
+    const c = text.steps.find((s) => s.id === t.id);
+    if (!c) throw new Error(`${id}: missing text for step ${t.id}`);
+    return { ...c, ...t };
+  });
+  products.push({ id, name: text.name, code: text.code, summary: text.summary, parts: text.parts, total: time.total, events: time.events, steps });
+}
+
+await esbuild.build({ entryPoints: [path.join(here, 'src/main.js')], outfile: path.join(out, 'app.js'), bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'none' });
+
+const fonts = read(path.join(site, 'css/site.css')).match(/@font-face \{[^}]+\}/g).join('\n');
+let css = read(path.join(here, 'src/app.css')).replace('/*fonts*/', fonts);
+const text = products.map((p) => `<h2>${esc(p.name)}</h2>` + p.steps.map((s, i) => `<h3>${i + 1}. ${esc(s.title)}</h3><ol>${s.do.map((d) => `<li>${esc(d)}</li>`).join('')}</ol>${s.note ? `<p>${esc(s.note)}</p>` : ''}`).join('')).join('\n');
+let html = read(path.join(here, 'src/page.html'))
+  .replace('<!--steps-->', () => text)
+  .replace('<!--catalog-->', () => JSON.stringify({ slots: Math.max(catalog.slots, products.length + 2), products }).replace(/</g, '\\u003c'));
+
+if (inlineTo) {
+  css = css.replace(/url\((\/assets\/fonts\/[^)]+)\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(site, f)).toString('base64')})`);
+  const models = Object.fromEntries(products.map((p) => [p.id, fs.readFileSync(path.join(out, 'products', p.id, 'card.glb')).toString('base64')]));
+  const js = read(path.join(out, 'app.js')).replace(/<\/script/gi, '<\\/script');
+  html = html.replace(/<!--site-->[\s\S]*<!--\/site-->\n/, '<meta name="robots" content="noindex">\n')
+    .replace('<link rel="stylesheet" href="app.css">', () => `<style>${css}</style>`)
+    .replace(/<a class="brand"[\s\S]*?<\/a>/, '')
+    .replace('<script type="module" src="app.js"></script>', () => `<script>window.KARTYA_INLINE=${JSON.stringify(models)}</script>\n<script type="module">${js}</script>`);
+  fs.writeFileSync(path.resolve(inlineTo), html);
+  console.log(inlineTo, (html.length / 1e6).toFixed(1), 'MB');
+} else {
+  fs.writeFileSync(path.join(out, 'app.css'), css);
+  fs.writeFileSync(path.join(out, 'index.html'), html.replace(/<!--\/?site-->\n/g, ''));
+  for (const p of products) console.log(p.id, (fs.statSync(path.join(out, 'products', p.id, 'card.glb')).size / 1e6).toFixed(2), 'MB');
+  console.log('app.js', (fs.statSync(path.join(out, 'app.js')).size / 1e3).toFixed(0), 'kB');
+}

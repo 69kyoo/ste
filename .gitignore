@@ -3,3 +3,6 @@ docs/superpowers/
 tests/node_modules/
 tests/test-results/
 tests/playwright-report/
+tools/kartya/node_modules/
+.cache/
+.build/

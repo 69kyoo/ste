@@ -1,0 +1,10 @@
+{
+  "name": "kartya-tools",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "@gltf-transform/core": "*", "@gltf-transform/extensions": "*", "@gltf-transform/functions": "*",
+    "esbuild": "*", "meshoptimizer": "*", "three": "*"
+  }
+}

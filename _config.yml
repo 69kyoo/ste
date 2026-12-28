@@ -1,1 +1,1 @@
-exclude: [tests]
+exclude: [tests, tools]

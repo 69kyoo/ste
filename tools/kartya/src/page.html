@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kártyagalaxis — interaktív 3D munkautasítás</title>
+<meta name="description" content="Lapozható 3D termékgalaxis: a bemutató kártya összeszerelése lépésről lépésre, körbeforgatható modellen.">
+<meta name="theme-color" content="#05060b">
+<meta name="color-scheme" content="dark">
+<!--site-->
+<link rel="canonical" href="https://richardatkari.hu/kartya/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<!--/site-->
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-mode="overview">
+<canvas id="stage" tabindex="-1" aria-hidden="true"></canvas>
+
+<header class="bar-top">
+  <a class="brand" href="/"><span aria-hidden="true">RA</span><span class="brand-name">Richard Atkari</span></a>
+  <button id="back" class="btn in-product" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Vissza a galaxisba</button>
+</header>
+
+<main>
+  <div id="tags"></div>
+  <section class="intro" aria-labelledby="title">
+    <h1 id="title">Kártyagalaxis</h1>
+    <p>Válassz egy terméket, közelíts rá, és nézd végig az összeszerelését.</p>
+  </section>
+
+  <nav class="pager" aria-label="Termékek">
+    <button id="prev" class="round" type="button" aria-label="Előző termék"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+    <div class="pager-text" aria-live="polite"><strong id="pager-name"></strong><span id="pager-info"></span></div>
+    <button id="next" class="round" type="button" aria-label="Következő termék"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+    <div class="pager-actions">
+      <button id="open" class="btn main" type="button" hidden>Munkautasítás megnyitása</button>
+      <button id="all" class="btn" type="button" hidden>Teljes galaxis</button>
+    </div>
+  </nav>
+
+  <section id="panel" tabindex="0" class="in-product" aria-label="Munkautasítás">
+    <p id="product-name"></p>
+    <div id="instruction"></div>
+  </section>
+
+  <div id="part" hidden>
+    <span id="part-ref"></span><div><strong id="part-name"></strong><span id="part-info"></span></div>
+    <button id="part-close" type="button" aria-label="Alkatrész bezárása"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+  </div>
+
+  <section id="transport" class="in-product" aria-label="Lejátszó">
+    <div class="tools">
+      <button id="explode" class="btn small" type="button" aria-pressed="false">Robbantott nézet</button>
+      <button id="side" class="btn small" type="button">Másik oldal</button>
+      <button id="labels" class="btn small" type="button" aria-pressed="true">Címkék</button>
+      <button id="follow" class="btn small" type="button" aria-pressed="true">Kamera követése</button>
+    </div>
+    <div class="line">
+      <button id="prev-step" class="round" type="button" aria-label="Előző lépés"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+      <button id="play" class="round main" type="button" aria-label="Lejátszás"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M5 3v10l8-5z"/><path class="i-pause" d="M5 3v10M11 3v10"/></svg></button>
+      <button id="next-step" class="round" type="button" aria-label="Következő lépés"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+      <div class="track">
+        <ol id="steps"></ol>
+        <input id="scrub" type="range" min="0" max="1" step="0.05" value="0" aria-label="Idővonal">
+      </div>
+    </div>
+  </section>
+
+  <p id="loading" hidden>3D modell betöltése…</p>
+  <p id="status" role="status"></p>
+  <p id="live" class="sr" aria-live="polite"></p>
+
+  <div class="fallback">
+    <h1>Kártyagalaxis</h1>
+    <p>A 3D nézethez WebGL és JavaScript kell, ez most nem érhető el. A munkalépések szövegesen:</p>
+    <!--steps-->
+  </div>
+</main>
+<script type="application/json" id="catalog"><!--catalog--></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

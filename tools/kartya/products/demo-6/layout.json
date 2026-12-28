@@ -1,0 +1,35 @@
+{
+  "title": "DEMO-6 REV A", "title_at": [-46, -28.5],
+  "w": 230, "h": 88, "rail": 7, "seed": 7, "small_count": 330,
+  "mask": [9, 66, 36], "sink": [0.035, 0.037, 0.042],
+  "conn_rows": [5, 4],
+  "holes": [[-109, 38], [109, 38], [-109, -38], [109, -38], [0, -38]],
+  "mark": {"x": -104, "y": 14},
+  "smd": {"ref": "J1", "x": 52, "y": -35, "len": 46},
+  "press": {"ref": "J8", "x": 104, "y": -6, "n": 12, "side": "top"},
+  "touch": "bottom",
+  "conns": [
+    {"ref": "J2", "x": -84, "y": 29}, {"ref": "J3", "x": -50, "y": 29}, {"ref": "J4", "x": -16, "y": 29},
+    {"ref": "J5", "x": 18, "y": 29}, {"ref": "J6", "x": 52, "y": 29}, {"ref": "J7", "x": 86, "y": 29}
+  ],
+  "parts": [
+    {"ref": "U1", "type": "bga", "x": -26, "y": -8, "w": 34, "h": 34, "side": "top", "sink": true},
+    {"ref": "U2", "type": "bga", "x": 24, "y": -4, "w": 24, "h": 24, "side": "top", "text": "ORION"},
+    {"ref": "U3", "type": "qfp", "x": -72, "y": -6, "w": 18, "h": 18, "side": "top", "text": "VEGA"},
+    {"ref": "U4", "type": "qfp", "x": 60, "y": -6, "w": 14, "h": 14, "side": "top", "text": "LYRA"},
+    {"ref": "L1", "type": "coil", "x": -94, "y": -20, "w": 9, "h": 9, "side": "top"},
+    {"ref": "L2", "type": "coil", "x": -94, "y": -33, "w": 9, "h": 9, "side": "top"},
+    {"ref": "L3", "type": "coil", "x": -80, "y": -33, "w": 9, "h": 9, "side": "top"},
+    {"ref": "C1", "type": "cap", "x": -66, "y": -33, "w": 8, "h": 8, "side": "top"},
+    {"ref": "C2", "type": "cap", "x": -55, "y": -33, "w": 8, "h": 8, "side": "top"},
+    {"ref": "C3", "type": "cap", "x": 78, "y": 8, "w": 7, "h": 7, "side": "top"},
+    {"ref": "C4", "type": "cap", "x": 78, "y": -20, "w": 7, "h": 7, "side": "top"},
+    {"ref": "D1", "type": "led", "x": -32, "y": -39, "w": 2.4, "h": 1.6, "side": "top"},
+    {"ref": "D2", "type": "led", "x": -26, "y": -39, "w": 2.4, "h": 1.6, "side": "top"},
+    {"ref": "D3", "type": "led", "x": -20, "y": -39, "w": 2.4, "h": 1.6, "side": "top"},
+    {"ref": "D4", "type": "led", "x": -14, "y": -39, "w": 2.4, "h": 1.6, "side": "top"},
+    {"ref": "U5", "type": "bga", "x": -58, "y": -10, "w": 26, "h": 26, "side": "bottom", "text": "CETUS"},
+    {"ref": "U6", "type": "qfp", "x": 6, "y": -14, "w": 20, "h": 20, "side": "bottom", "text": "HYDRA"},
+    {"ref": "U7", "type": "bga", "x": 56, "y": -12, "w": 20, "h": 20, "side": "bottom", "text": "DRACO"}
+  ]
+}
