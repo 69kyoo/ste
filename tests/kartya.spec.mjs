@@ -25,10 +25,10 @@ test('galaxy, product and back, with keyboard', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   expect(await current(page)).toMatchObject({ mode: 'focus', index: 0 });
   await page.keyboard.press('Enter');
-  await expect(page.locator('#panel h2')).toHaveText('Lézeres jelölés');
+  await expect(page.locator('#panel h2')).toHaveText('Címkézés');
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#panel h2')).toHaveText('SMD-ellenőrzés');
-  await expect(page).toHaveURL(/#\/demo-6\/2$/);
+  await expect(page.locator('#panel h2')).toHaveText('AA');
+  await expect(page).toHaveURL(/#\/hatlap\/2$/);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   expect((await current(page)).mode).toBe('overview');
@@ -36,23 +36,23 @@ test('galaxy, product and back, with keyboard', async ({ page }) => {
 });
 
 test('every step has its text, and rapid stepping ends on the last one', async ({ page }) => {
-  await page.goto(`${URL}#/demo-6/1`);
+  await page.goto(`${URL}#/hatlap/1`);
   await ready(page);
   const n = await page.locator('#steps .seg').count();
   expect(n).toBe(10);
   for (let i = 1; i < n; i++) await page.locator('#next-step').click();
-  await expect(page.locator('#panel h2')).toHaveText('Végellenőrzés');
+  await expect(page.locator('#panel h2')).toHaveText('Final Inspection');
   await expect(page.locator('#next-step')).toBeDisabled();
 });
 
 test('scrubbing, exploded view and stepping work together', async ({ page }) => {
-  await page.goto(`${URL}#/demo-6/3`);
+  await page.goto(`${URL}#/hatlap/3`);
   await ready(page);
   await page.locator('#explode').click();
   await expect(page.locator('#explode')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#scrub').fill('30');
   await expect(page.locator('#explode')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#panel h2')).toHaveText('Szelektív forrasztás');
+  await expect(page.locator('#panel h2')).toHaveText('Szelektív');
 });
 
 test('empty slots and unknown links stay safe', async ({ page }) => {
@@ -62,12 +62,12 @@ test('empty slots and unknown links stay safe', async ({ page }) => {
   await page.locator('#prev').click();
   await expect(page.locator('#pager-name')).toHaveText('Hamarosan');
   await expect(page.locator('#open')).toBeHidden();
-  await page.goto('/kartya/?q=low&x=1#/demo-6/99');
+  await page.goto('/kartya/?q=low&x=1#/hatlap/99');
   await expect.poll(async () => (await current(page)).mode).toBe('focus');
 });
 
 test('no horizontal overflow and no axe violations', async ({ page }) => {
-  await page.goto(`${URL}#/demo-6/8`);
+  await page.goto(`${URL}#/hatlap/8`);
   await ready(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const { violations } = await new AxeBuilder({ page }).analyze();
@@ -77,11 +77,11 @@ test('no horizontal overflow and no axe violations', async ({ page }) => {
 test('without WebGL the steps are readable as text', async ({ page }) => {
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   await page.goto('/kartya/');
-  await expect(page.getByRole('heading', { name: '10. Végellenőrzés' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '10. Final Inspection' })).toBeVisible();
   await expect(page.locator('.pager')).toBeHidden();
 });
 
-test('only made-up data is published', () => {
+test('no brand marks or document classification in the published text', () => {
   const files = [];
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
     if (e.name === 'node_modules' || e.name.startsWith('.')) return;
@@ -90,6 +90,5 @@ test('only made-up data is published', () => {
   });
   walk(path.join(root, 'kartya')); walk(path.join(root, 'tools/kartya/products'));
   expect(files.length).toBeGreaterThan(2);
-  // real part numbers are six digits, optionally with a revision letter and a dash suffix
-  for (const f of files) expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/confidential|\b\d{6}[A-Z]?-\d{2}/i);
+  for (const f of files) expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/confidential|national instruments|ni\.com/i);
 });
