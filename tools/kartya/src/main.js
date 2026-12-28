@@ -427,7 +427,7 @@ function start() {
       nameTags[i].tabIndex = state.mode === 'overview' ? 0 : -1;
     });
     const m = loaded[state.index];
-    const show = state.mode === 'product' && state.labels && m && !fly ? (state.explode ? [...m.parts.keys()].filter((k) => /^[JU]/.test(k)) : targets) : [];
+    const show = state.mode === 'product' && state.labels && m && !fly ? (state.explode ? [...m.parts.keys()].filter((k) => /^J/.test(k) || (/^U/.test(k) && m.parts.get(k).box.max.x - m.parts.get(k).box.min.x > 0.09)) : targets) : [];
     for (const ref of show) if (!partTags.has(ref)) { const t = el('span', 'pin', ref); t.setAttribute('aria-hidden', 'true'); $('#tags').append(t); partTags.set(ref, t); }
     for (const [ref, t] of partTags) {
       const a = show.includes(ref) && m.anchor(ref, w);

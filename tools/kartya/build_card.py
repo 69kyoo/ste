@@ -22,6 +22,8 @@ S = 0.01  # mm -> scene units
 FPS = 30
 W, H, RAIL, TH = LAYOUT["w"], LAYOUT["h"], LAYOUT["rail"], 1.8
 PH = H + 2 * RAIL
+LEFT = LAYOUT.get("left", 0)  # extra panel strip on the left
+X0 = -W / 2 - LEFT
 rnd = random.Random(LAYOUT.get("seed", 7))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -65,6 +67,9 @@ mat("fr4", (0.36, 0.30, 0.13), 0, 0.7)
 mat("print", (0.72, 0.74, 0.76), 0, 0.6)
 mat("led", (0.9, 0.95, 0.9), 0, 0.3, (0.25, 1.0, 0.55), 1.0)
 mat("solder", (0.8, 0.81, 0.83), 1, 0.2)
+mat("tantal", (0.62, 0.36, 0.09), 0, 0.45)
+mat("brown", (0.16, 0.09, 0.05), 0, 0.5)
+mat("green_led", (0.75, 0.9, 0.78), 0, 0.3)
 mat("mark", (0.9, 0.92, 0.95), 0, 0.5, (1.0, 0.45, 0.15), 0.6)
 mat("tool", (0.75, 0.76, 0.78), 0.9, 0.3)
 mat("tool_accent", (0.9, 0.28, 0.05), 0.1, 0.4)
@@ -207,8 +212,8 @@ def empty(name, parent=None):
 
 
 # ---------------------------------------------------------------- board art
-PX = 3072
-K = PX / W
+PX = LAYOUT.get("px", 3072)
+K = PX / (W + LEFT)
 MASK = tuple(LAYOUT["mask"])
 FONT = ImageFont.load_default(size=int(2.1 * K))
 
@@ -224,7 +229,7 @@ def board_art(side):
     r = random.Random(11 if side == "top" else 23)
 
     def P(x, y):
-        return ((x + W / 2) * K, (PH / 2 - y * sy) * K)
+        return ((x - X0) * K, (PH / 2 - y * sy) * K)
 
     g = 0.55
     nx, ny = int(W / g), int(H / g)
@@ -324,6 +329,8 @@ def board_art(side):
         d.rectangle((0, lo, PX, hi), fill=tuple(int(c * 0.8) for c in MASK))
         dg.rectangle((0, lo, PX, hi), fill=0)
         d.line((0, a, PX, a), fill=(150, 128, 70), width=int(0.5 * K))
+        if art:
+            continue
         for x in (-W / 2 + 8, 0, W / 2 - 8):
             ring(x, s * (H + RAIL) / 2, 1.9, 1.4)
         for x in range(int(-W / 2 + 20), int(W / 2 - 12), 24):
@@ -334,6 +341,25 @@ def board_art(side):
         art = Image.open(Path(sys.argv[1]).parent / art[side]).convert("L").resize((PX, h))
         base.paste(Image.new("RGB", (PX, h), silk), (0, 0), art)
         glow = art
+        d, dm, dg = ImageDraw.Draw(base), ImageDraw.Draw(metal), ImageDraw.Draw(glow)
+        for x, y, w, hh, ang, s in LAYOUT.get("pads", []):
+            if s == side:
+                ca, sa = math.cos(ang), math.sin(ang)
+                q = [P(x + u * ca - v * sa, y + u * sa + v * ca) for u, v in
+                     ((-w / 2, -hh / 2), (w / 2, -hh / 2), (w / 2, hh / 2), (-w / 2, hh / 2))]
+                d.polygon(q, fill=(205, 200, 184))
+                dm.polygon(q, fill=255)
+                dg.polygon(q, fill=0)
+        for x, y, s in LAYOUT.get("fids", []):
+            if s == side:
+                ring(x, y, 0.5, 0)
+        for c in LAYOUT["conns"]:
+            for px, py in conn_pins(c):
+                ring(px, py, 0.85, 0.45)
+            for px, py in conn_locks(c):
+                ring(px, py, 2.2, 1.6)
+        for px, py in press_pins(p):
+            ring(px, py, 0.5, 0.28)
 
     rough = np.where(np.asarray(metal) > 0, 60, 105).astype("uint8")
     small = (PX // 2, h // 2)
@@ -349,14 +375,18 @@ def board_art(side):
 
 def conn_local(c, pts):
     if c.get("rot"):
-        pts = [(-y, x) for x, y in pts]
+        k = c["rot"] if c["rot"] in (1, -1) else 1
+        pts = [(-y * k, x * k) for x, y in pts]
     return [(c["x"] + x, c["y"] + y) for x, y in pts]
 
 
-ROWS = LAYOUT["conn_rows"]
+DS = {"w": 30.8, "depth": 12.5, "lock": 12.5, "shell": [18.6, 9.6], **LAYOUT.get("dsub", {})}
+ROWS = LAYOUT.get("conn_rows")
 
 
 def pin_grid():
+    if "pins" in DS:
+        return DS["pins"]
     out = []
     for i, n in enumerate(ROWS):
         y = (i - (len(ROWS) - 1) / 2) * 2.4
@@ -369,11 +399,12 @@ def conn_pins(c):
 
 
 def conn_locks(c):
-    return conn_local(c, [(-12.5, 0), (12.5, 0)])
+    return conn_local(c, [(-DS["lock"], 0), (DS["lock"], 0)])
 
 
 def press_pins(p):
-    return [(p["x"] + (i - 5.5) * 1.8, p["y"] + (k - (p["n"] - 1) / 2) * 1.8) for i in range(12) for k in range(p["n"])]
+    a, b = p.get("pitch", (1.8, 1.8))
+    return [(p["x"] + (i - 5.5) * a, p["y"] + (k - (p["n"] - 1) / 2) * b) for i in range(12) for k in range(p["n"])]
 
 
 def board_material(side):
@@ -404,7 +435,7 @@ board_material("bottom")
 
 def board_uv(co, normal):
     v = co.y / S / PH + 0.5
-    return (co.x / S / W + 0.5, v if normal.z > -0.5 else 1 - v)
+    return ((co.x / S - X0) / (W + LEFT), v if normal.z > -0.5 else 1 - v)
 
 
 # ---------------------------------------------------------------- the card
@@ -427,8 +458,21 @@ def rect(x0, y0, x1, y1):
 
 
 slab("PCB", LAYOUT.get("outline") or rect(-W / 2, -H / 2, W / 2, H / 2))
-rails = [slab("Rail_A", rect(-W / 2, H / 2 + 0.15, W / 2, PH / 2)),
-         slab("Rail_B", rect(-W / 2, -PH / 2, W / 2, -H / 2 - 0.15))]
+rails = [slab("Rail_A", rect(X0, H / 2 + 0.15, W / 2, PH / 2)),
+         slab("Rail_B", rect(X0, -PH / 2, W / 2, -H / 2 - 0.15))]
+if LAYOUT.get("side_strip"):
+    rails.append(slab("Rail_C", LAYOUT["side_strip"]))
+if LAYOUT.get("drill"):
+    m = Mesh()
+    for x, y, dia in LAYOUT["drill"]:
+        m.cyl(x, y, -5, dia / 2, 10, "fr4", 28)
+    cutter, pcb = m.obj("cutter"), bpy.data.objects["PCB"]
+    mod = pcb.modifiers.new("drill", "BOOLEAN")
+    mod.operation, mod.solver, mod.object = "DIFFERENCE", "EXACT", cutter
+    bpy.context.view_layer.update()
+    pcb.data = bpy.data.meshes.new_from_object(pcb.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    pcb.modifiers.clear()
+    bpy.data.objects.remove(cutter)
 
 taken = []
 
@@ -463,7 +507,8 @@ def bga(p):
             m.box((i - (n - 1) / 2) * 2.6, 0, 3.85, 1.0, h, 7.0, "sink", 0.15)
     else:
         m.text(p.get("text", p["ref"]), 0, h * 0.12, 2.27, min(w, h) * 0.17)
-        m.text(p["ref"], 0, -h * 0.14, 2.27, min(w, h) * 0.1)
+        if "text" in p:
+            m.text(p["ref"], 0, -h * 0.14, 2.27, min(w, h) * 0.1)
         m.cyl(-w * 0.36, h * 0.36, 2.25, min(w, h) * 0.025, 0.03, "print", 12)
     return m
 
@@ -506,8 +551,124 @@ def sled(p):
     return m
 
 
-MAKERS = {"bga": bga, "qfp": qfp, "coil": coil, "cap": cap, "led": sled}
+def tant(p):
+    """Moulded polarised capacitor; pol points to the marked end."""
+    m, w, h, z = Mesh(), p["w"], p["h"], p.get("z", 2.8)
+    px, py = p["pol"]
+    m.box(0, 0, 0.1, w * (0.93 if px else 1), h * (0.93 if py else 1), z, "tantal", 0.25)
+    m.box(px * w * 0.33, py * h * 0.33, z + 0.1, w * (0.1 if px else 0.96), h * (0.1 if py else 0.96), 0.02, "brown")
+    for s in (-1, 1):
+        m.box(px * s * (w / 2 - 0.5), py * s * (h / 2 - 0.5), 0, 1.0 if px else w * 0.55, 1.0 if py else h * 0.55, z * 0.5, "tin")
+    return m
+
+
+def so(p):
+    """Gull-wing package, n leads on two sides along axis ax."""
+    m, w, h, n = Mesh(), p["w"], p["h"], p["n"]
+    along, across = (h, w) if p["ax"] == "x" else (w, h)
+    z, pitch = min(1.5, across * 0.3), along * 0.94 / n
+    for s in (-1, 1):
+        cnt = p.get("n2", n) if s > 0 else n
+        for i in range(cnt):
+            a = (i - (cnt - 1) / 2) * along * 0.94 / max(cnt, n if cnt == n else cnt)
+            b, t = s * across * 0.41, min(0.42, pitch * 0.55)
+            m.box(*((b, a) if p["ax"] == "x" else (a, b)), 0, *((across * 0.18, t) if p["ax"] == "x" else (t, across * 0.18)), z * 0.45, "tin")
+    m.box(0, 0, 0.1, *((across * 0.68, along) if p["ax"] == "x" else (along, across * 0.68)), z, "mold", 0.08)
+    if min(w, h) > 2.4:
+        m.text(p["ref"], 0, 0, z + 0.12, min(w, h) * 0.2)
+    return m
+
+
+def qfn(p):
+    m, w, h = Mesh(), p["w"], p["h"]
+    m.box(0, 0, 0.05, w, h, 0.9, "mold", 0.08)
+    for i in range(6):
+        a = (i - 2.5) * w * 0.13
+        for s in (-1, 1):
+            m.box(a, s * h / 2, 0, w * 0.06, 0.16, 0.4, "tin")
+            m.box(s * w / 2, a, 0, 0.16, h * 0.06, 0.4, "tin")
+    m.text(p["ref"], 0, 0, 0.97, w * 0.2)
+    m.cyl(-w * 0.36, h * 0.36, 0.95, w * 0.04, 0.02, "print", 10)
+    return m
+
+
+def block(p):
+    m, z = Mesh(), p.get("z", 1.0)
+    m.box(0, 0, 0.05, p["w"], p["h"], z, "mold", 0.08)
+    if min(p["w"], p["h"]) > 2.2:
+        m.text(p["ref"], 0, 0, z + 0.07, min(p["w"], p["h"]) * 0.22)
+    return m
+
+
+def header(p):
+    """Two-row pin header, n columns along x; shroud adds a box wall."""
+    m, w, h, n = Mesh(), p["w"], p["h"], p["n"]
+    pitch, row = p["pitch"], p["row"]
+    if p.get("shroud"):
+        m.box(0, 0, 0.2, w, h, 1.2, "black")
+        for s in (-1, 1):
+            m.box(0, s * (h / 2 - 0.4), 1.4, w, 0.8, 4.2, "black")
+            m.box(s * (w / 2 - 0.4), 0, 1.4, 0.8, h, 4.2, "black")
+    else:
+        m.box(0, 0, 0.4, w, h, 2.5, "black", 0.2)
+    q = pitch * 0.25
+    for i in range(n):
+        x = (i - (n - 1) / 2) * pitch
+        for s in (-1, 1):
+            m.box(x, s * pitch / 2, 1.0, q, q, p.get("z", 8.0), "gold")
+            m.box(x, s * row, 0, q, pitch * 0.9, 0.4, "gold")
+    return m
+
+
+def coax(p):
+    m, w = Mesh(), p["w"]
+    for s in (-1, 1):
+        m.box(0, s * w * 0.33, 0, w, w * 0.33, 0.6, "gold")
+    m.box(0, 0, 0.3, w * 0.88, w * 0.88, 1.5, "gold", 0.2)
+    m.cyl(0, 0, 1.8, w * 0.27, 4.2, "gold", 32)
+    m.cyl(0, 0, 6.0, w * 0.21, 0.04, "print", 32)
+    m.cyl(0, 0, 6.0, w * 0.05, 0.4, "gold", 12)
+    return m
+
+
+def tact(p):
+    m, w, h = Mesh(), p["w"], p["h"]
+    c, r = min(w, h), p.get("r", 0.27)
+    for s in (-1, 1):
+        m.box(s * w * 0.42, 0, 0, w * 0.16, c * 0.6, 0.4, "tin")
+    m.box(0, 0, 0.1, w * 0.8, h * 0.96, 1.6, "steel", 0.2)
+    m.cyl(0, 0, 1.7, c * r, p.get("z", 0.9), "black", 28)
+    return m
+
+
+def xtal(p):
+    m = Mesh()
+    m.box(0, 0, 0, p["w"], p["h"], 0.4, "ceramic")
+    m.box(0, 0, 0.4, p["w"] * 0.94, p["h"] * 0.92, 0.8, "steel", 0.15)
+    m.text(p["ref"], 0, 0, 1.22, p["h"] * 0.35, "black")
+    return m
+
+
+def ferrite(p):
+    m, w, h = Mesh(), p["w"], p["h"]
+    m.box(0, 0, 0.05, w, h * 0.7, 2.4, "ferrite", 0.2)
+    for s in (-1, 1):
+        m.box(0, s * h * 0.4, 0, w * 0.96, h * 0.2, 2.5, "tin", 0.1)
+    return m
+
+
+def signal(p):
+    m, w, h = Mesh(), p["w"], p["h"]
+    m.box(0, 0, 0, w, h, 0.35, "print")
+    m.box(0, 0, 0.35, w * 0.9, h * 0.6, 0.4, "led", 0.05)
+    return m
+
+
+MAKERS = {"tant": tant, "so": so, "qfn": qfn, "block": block, "header": header, "coax": coax, "tact": tact, "xtal": xtal,
+          "ferrite": ferrite, "signal": signal, "bga": bga, "qfp": qfp, "coil": coil, "cap": cap, "led": sled}
 for part in LAYOUT["parts"]:
+    if part["side"] == "bottom" and "pol" in part:
+        part["pol"][1] *= -1  # built face up, then turned over
     o = on_side(MAKERS[part["type"]](part), f"P_{part['ref']}", part["x"], part["y"], part["side"])
     reserve(part["x"], part["y"], part["w"] + 2, part["h"] + 2, part["side"])
 for x, y in LAYOUT["holes"]:
@@ -541,7 +702,21 @@ def chip(m, x, y, w, h, body):
 
 for side in ("top", "bottom"):
     m = Mesh()
-    if "smalls" in LAYOUT:
+    if "chips" in LAYOUT:
+        for x, y, w, h, ang, s, *kind in LAYOUT["chips"]:
+            if s != side:
+                continue
+            one = Mesh()
+            chip(one, 0, 0, w, h, kind[0] if kind and kind[0] else "resistor" if (x * 3.1 + y * 5.3) % 1 < 0.45 else "ceramic")
+            ang, y = (ang, y) if side == "top" else (-ang, -y)
+            ca, sa = math.cos(ang), math.sin(ang)
+            one.v = [(x + u * ca - v * sa, y + u * sa + v * ca, z) for u, v, z in one.v]
+            for k, name in enumerate(one.mats):
+                m._add(one.v if k == 0 else [], [], name)
+            base_i = len(m.v) - len(one.v)
+            m.f += [tuple(i + base_i for i in f) for f in one.f]
+            m.m += [m.mats.index(one.mats[k]) for k in one.m]
+    elif "smalls" in LAYOUT:
         for x, y, w, h, s in LAYOUT["smalls"]:
             if s == side:
                 chip(m, x, y if side == "top" else -y, w, h, "ceramic" if (w * 7 + h * 3) % 1 < 0.5 else "resistor")
@@ -567,21 +742,25 @@ for side in ("top", "bottom"):
 
 # SMD socket
 m = Mesh()
-L = sj["len"]
-m.box(0, 0, 0.3, L, 7.5, 8.4, "black", 0.4)
-m.box(0, 0, 8.55, L - 4, 1.8, 0.2, "mold")
-n = 20
-for i in range(n):
-    x = (i - (n - 1) / 2) * (L - 5) / n
+L, sw, sz = sj["len"], sj.get("w", 7.5), sj.get("z", 8.7)
+rows = sj.get("contacts") or [(i - 9.5) * (L - 5) / 20 for i in range(20)]
+for s in (-1, 1):  # two walls leave the card slot open
+    m.box(0, s * (sw / 4 + 0.45), 0.3, L, sw / 2 - 0.9, sz - 0.3, "black", 0.25)
+    m.box(s * (L / 2 - 1), 0, 0.3, 2, 2, sz - 0.3, "black")
+    m.cyl(s * (L / 2 - 1.1), 0, sz, 0.75, 0.05, "mold", 16)
+m.box(0, 0, 0.3, L, 2, 2.2, "black")
+if sj.get("contacts"):
+    m.box((rows[6] + rows[7]) / 2, 0, 0.3, 1.0, 2, sz - 0.9, "black")  # polarising key
+for x in rows:
     for s in (-1, 1):
-        m.box(x, s * 4.2, 0, 0.7, 1.8, 0.35, "gold")
-        m.box(x, s * 0.65, 8.62, 0.7, 0.5, 0.2, "gold")
+        m.box(x, s * (sw / 2 + 0.3), 0, 0.6, 1.5, 0.35, "gold")
+        m.box(x, s * 0.72, 2.5, 0.6, 0.3, sz - 2.9, "gold")
 on_side(m, f"P_{sj['ref']}", sj["x"], sj["y"], "top", math.pi / 2 if sj.get("rot") else 0)
 
 
 # D-sub connectors with uncut leads
 def dshape(w, h, r=0.0, n=0):
-    k = 1.6
+    k = DS.get("slope", 1.6)
     pts = [(-w / 2 + k, -h / 2), (w / 2 - k, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
     out = []
     for i, p in enumerate(pts):  # rounded corners
@@ -597,19 +776,20 @@ def dshape(w, h, r=0.0, n=0):
 LEAD, CUT = 7.5, 3.4  # below the seating plane: full length, length after the cut
 conns, tips, joints = [], [], []
 for c in LAYOUT["conns"]:
-    rot = math.pi / 2 if c.get("rot") else 0
+    rot = (c["rot"] if c.get("rot") in (1, -1) else 1) * math.pi / 2 if c.get("rot") else 0
     m = Mesh()
-    m.box(0, 0, 0, 30.8, 11.6, 3.6, "black", 0.5)
-    m.box(0, 0, 3.6, 30.8, 12.5, 0.8, "steel", 0.2)
-    m.tube(dshape(18.6, 9.6), dshape(17.8, 8.8), 4.4, 10.8, "steel")
-    m.prism(dshape(17.8, 8.8), 4.4, 5.6, "black")
+    sw, sh = DS["shell"]
+    m.box(0, 0, 0, DS["w"], DS["depth"] - 0.9, 3.6, "black", 0.5)
+    m.box(0, 0, 3.6, DS["w"], DS["depth"], 0.8, "steel", 0.2)
+    m.tube(dshape(sw, sh), dshape(sw - 0.8, sh - 0.8), 4.4, 10.8, "steel")
+    m.prism(dshape(sw - 0.8, sh - 0.8), 4.4, 5.6, "black")
     for px, py in pin_grid():
         m.cyl(px, py, 5.6, 0.5, 4.3, "gold", 10, 0.42)
         m.box(px, py, -CUT, 0.6, 0.6, CUT, "tin")
     for s in (-1, 1):
-        m.cyl(s * 12.5, 0, 4.4, 2.6, 4.6, "steel", 6)
-        m.cyl(s * 12.5, 0, 9.0, 1.5, 0.05, "black", 16)
-        m.box(s * 12.5, 0, -3.2, 2.2, 1.0, 3.2, "steel", 0.2)
+        m.cyl(s * DS["lock"], 0, 4.4, 2.6, 4.6, "steel", 6)
+        m.cyl(s * DS["lock"], 0, 9.0, 1.5, 0.05, "black", 16)
+        m.box(s * DS["lock"], 0, -3.2, 2.2, 1.0, 3.2, "steel", 0.2)
     conns.append(m.obj(f"P_{c['ref']}", (c["x"], c["y"], TH / 2), product, (0, 0, rot), smooth=True))
     m = Mesh()
     for px, py in pin_grid():
@@ -620,32 +800,68 @@ for c in LAYOUT["conns"]:
         m.cyl(px, py, -1.5, 0.42, 1.0, "solder", 14, 0.62)
         m.cyl(px, py, -0.5, 0.62, 0.5, "solder", 14, 1.05)
     for s in (-1, 1):
-        m.cyl(s * 12.5, 0, -1.4, 1.0, 0.9, "solder", 20, 1.45)
-        m.cyl(s * 12.5, 0, -0.5, 1.45, 0.5, "solder", 20, 2.2)
+        m.cyl(s * DS["lock"], 0, -1.4, 1.0, 0.9, "solder", 20, 1.45)
+        m.cyl(s * DS["lock"], 0, -0.5, 1.45, 0.5, "solder", 20, 2.2)
     joints.append(m.obj(f"Solder_{c['ref']}", (c["x"], c["y"], -TH / 2), product, (0, 0, rot), smooth=True))
 
 # press-fit receptacle; opens towards the nearest board end
 m = Mesh()
-d_, wy = 26.0, pr["n"] * 1.8 + 1.5
-m.box(0, 0, 0, d_, wy, 17, "black", 0.6)
-for i in range(pr["n"]):
-    y = (i - (pr["n"] - 1) / 2) * 1.8
-    m.box(d_ / 2 - 1.5, y, 1.5, 3.4, 0.35, 14, "mold")
-    for k in range(9):
-        m.box(d_ / 2 + 0.02, y + 0.7, 2.2 + k * 1.5, 0.3, 0.55, 0.7, "gold")
-    m.box(-2, y, 17, d_ - 8, 0.8, 0.35, "mold")
+body = pr.get("body")
+wy = body["half"] * 2 if body else pr["n"] * 1.8 + 1.5
+if body:
+    # housing measured from the pin field: back, grid face, funnel mouth, guide side
+    bk, fr, tip, hw, g1, top_ = (body[k] for k in ("back", "front", "tip", "half", "guide", "z"))
+    side_ = pr.get("guide", 1)
+    n_, step_ = pr["n"], pr["pitch"][1]
+    m.box((bk + fr - 2.4) / 2, 0, 0, fr - 2.4 - bk, wy, top_, "black", 0.5)
+    for i in range(n_ + 1):
+        m.box(fr - 1.2, (i - n_ / 2) * step_, 0, 2.4, 0.42, top_, "black")
+    rows_ = 12
+    for k in range(rows_ + 1):
+        m.box(fr - 1.2, 0, k * (top_ - 0.4) / rows_, 2.4, n_ * step_, 0.4, "black")
+    for i in range(n_):
+        for k in range(rows_):
+            m.box(fr - 2.2, (i - (n_ - 1) / 2) * step_, (k + 0.45) * (top_ - 0.4) / rows_, 0.5, 0.7, 0.4, "gold")
+    for y in (-hw * 0.42, hw * 0.42):  # keying ribs on both faces
+        for q in (-1.3, 1.3):
+            m.box((bk + fr) / 2 + 3, y + q, top_ - 0.05, fr - bk - 6.5, 0.9, 0.75, "black", 0.15)
+            m.box((9.6 + fr) / 2, y + q, -0.7, fr - 9.9, 0.9, 0.8, "black", 0.15)
+    gc, gw = side_ * (hw + g1) / 2, g1 - hw
+    m.box((bk + 6) / 2, gc, 0, 6 - bk, gw, top_ * 0.82, "black", 0.4)
+    # flared guide funnel, open to the front
+    a_, b_ = gw / 2, gw / 2 + 1.1
+    for yy in (-1, 1):
+        q = [(6, gc + yy * a_), (tip, gc + yy * b_), (tip, gc + yy * (b_ - 0.9)), (6, gc + yy * (a_ - 0.9))]
+        m.prism(q if yy < 0 else q[::-1], 0, top_ * 0.82, "black")
+    q = [(5.9, gc - a_), (tip, gc - b_), (tip, gc + b_), (5.9, gc + a_)]
+    m.prism(q, 0, 0.9, "black")
+    m.prism(q, top_ * 0.82 - 0.9, 0.9, "black")
+    top_z = top_ + 0.7
+else:
+    d_ = 26.0
+    m.box(0, 0, 0, d_, wy, 17, "black", 0.6)
+    for i in range(pr["n"]):
+        y = (i - (pr["n"] - 1) / 2) * 1.8
+        m.box(d_ / 2 - 1.5, y, 1.5, 3.4, 0.35, 14, "mold")
+        for k in range(9):
+            m.box(d_ / 2 + 0.02, y + 0.7, 2.2 + k * 1.5, 0.3, 0.55, 0.7, "gold")
+        m.box(-2, y, 17, d_ - 8, 0.8, 0.35, "mold")
+    gy = pr.get("guide", 1) * (wy / 2 + 3.4)
+    m.box(0, gy, 0, d_, 6.6, 13, "dark_steel", 0.7)
+    m.cyl(d_ / 2, gy, 6.5, 2.4, 5, "steel", 20, 1.2, axis="x")
+    m.cyl(-3, gy, 13, 2.9, 0.05, "black", 20)
+    top_z = 17.4
 for px, py in press_pins({**pr, "x": 0, "y": 0}):
     m.box(px, py, -3.2, 0.42, 0.42, 3.2, "gold")
-gy = pr.get("guide", 1) * (wy / 2 + 3.4)
-m.box(0, gy, 0, d_, 6.6, 13, "dark_steel", 0.7)
-m.cyl(d_ / 2, gy, 6.5, 2.4, 5, "steel", 20, 1.2, axis="x")
-m.cyl(-3, gy, 13, 2.9, 0.05, "black", 20)
 face = 1 if pr["x"] > 0 else -1
 prs = 1 if pr["side"] == "top" else -1
 PZ = prs * TH / 2
 press = m.obj(f"P_{pr['ref']}", (pr["x"], pr["y"], PZ), product,
               ((0 if prs > 0 else math.pi), 0, 0 if face > 0 else math.pi))
-SCREW = (pr["x"] - 3 * face, pr["y"] + gy * face * prs)
+through = bool(pr.get("screw"))  # fixed through the board from the opposite side
+SCREW = tuple(pr["screw"]) if through else (pr["x"] - 3 * face, pr["y"] + gy * face * prs)
+ss = -prs if through else prs
+SZ, SEAT = ss * TH / 2, 0 if through else 13
 m = Mesh()
 m.cyl(0, 0, 0, 2.5, 1.7, "steel", 24, 1.7)
 m.box(0, 0, 1.68, 2.6, 0.55, 0.1, "black")
@@ -653,7 +869,7 @@ m.box(0, 0, 1.68, 0.55, 2.6, 0.1, "black")
 m.cyl(0, 0, -7.5, 0.5, 7.5, "steel", 14, 1.1)
 for i in range(8):
     m.cyl(0, 0, -7 + i * 0.85, 1.05, 0.35, "steel", 14, 1.25)
-screw = m.obj("Screw", (*SCREW, PZ + prs * 13), product, (0 if prs > 0 else math.pi, 0, 0), smooth=True)
+screw = m.obj("Screw", (*SCREW, SZ + ss * SEAT), product, (0 if ss > 0 else math.pi, 0, 0), smooth=True)
 
 # laser mark, drawn row by row
 marks = []
@@ -955,6 +1171,10 @@ for o, s in ((T["cutA"], 1), (T["cutB"], -1)):
     key(o, t + 1.5, loc=(-x, y, 14), mode="LINEAR")
     key(o, t + 5.3, loc=(x, y, 14), rot=(0, 60, 0), mode="LINEAR")
     hide(o, t + 5.3)
+if len(rails) > 2:
+    key(rails[2], t + 5.2, loc=(0, 0, 0), sc=1)
+    key(rails[2], t + 6.6, loc=(-26, 0, -14), rot=(0, 0.5, 0), sc=1)
+    key(rails[2], t + 7.4, loc=(-40, 0, -40), rot=(0, 1.0, 0), sc=HID)
 for o, s in zip(rails, (1, -1)):
     key(o, t + 5.2, loc=(0, 0, 0), rot=(0, 0, 0), sc=1)
     key(o, t + 6.6, loc=(0, s * 26, -14), rot=(s * -0.7, 0, 0), sc=1)
@@ -987,8 +1207,9 @@ cur = math.pi if under else 0.0
 # 8 press-fit and screw
 want = 0.0 if prs > 0 else math.pi
 wy_ = prs * pr["y"]
-swy = prs * SCREW[1]
-t = step("press", 12, [(0, 8, 36, FAR * 0.9, 0, 0, 0), (2.2, 40 * face, 20, 130, pr["x"], wy_, 14), (6.4, 22 * face, 14, 125, pr["x"], wy_, 12), (8.4, 32 * face, 34, 88, SCREW[0], swy, 16), (11.9, 12 * face, 30, 170, pr["x"] * 0.6, wy_ * 0.6, 2)])
+swy = ss * SCREW[1]
+D = 1.5 if through else 0
+t = step("press", 12 + D, [(0, 8, 36, FAR * 0.9, 0, 0, 0), (2.2, 40 * face, 20, 130, pr["x"], wy_, 14), (6.4, 22 * face, 14, 125, pr["x"], wy_, 12), (8.4 + D, 32 * face, 34, 88, SCREW[0], swy, SEAT + 3), (11.9 + D, 12 * face, 30, 170, pr["x"] * 0.6, wy_ * 0.6, 2)])
 if want != cur:
     flip(t + 0.1, cur, want)
 key(press, t + 1.0, loc=(pr["x"], pr["y"], PZ + prs * 55), sc=HID)
@@ -1002,7 +1223,7 @@ key(T["anvil"], t + 2.8, loc=(pr["x"], wy_, -TH / 2 - 3.3))
 key(T["anvil"], t + 6.2, loc=(pr["x"], wy_, -TH / 2 - 3.3))
 key(T["anvil"], t + 7.2, loc=(pr["x"], wy_, -45))
 hide(T["anvil"], t + 7.0)
-rz = TH / 2 + 17.4
+rz = TH / 2 + top_z
 key(T["ram"], t + 2.6, loc=(pr["x"], wy_, 85))
 show(T["ram"], t + 2.6)
 key(T["ram"], t + 4.2, loc=(pr["x"], wy_, rz + 3.4))
@@ -1010,19 +1231,23 @@ key(T["ram"], t + 5.6, loc=(pr["x"], wy_, rz))
 key(T["ram"], t + 6.1, loc=(pr["x"], wy_, rz))
 key(T["ram"], t + 7.4, loc=(pr["x"], wy_, 95))
 hide(T["ram"], t + 7.2)
-key(screw, t + 7.2, loc=(*SCREW, PZ + prs * 48), sc=HID)
-key(screw, t + 7.5, sc=1)
-base_r = 0 if prs > 0 else math.pi
-key(screw, t + 8.3, loc=(*SCREW, PZ + prs * 20.6), rot=(base_r, 0, 0), mode="LINEAR")
-key(screw, t + 10.4, loc=(*SCREW, PZ + prs * 13), rot=(base_r, 0, -30 * prs), mode="LINEAR")
-dz = TH / 2 + 1.7
-key(T["driver"], t + 7.4, loc=(SCREW[0], swy, 85), rot=(0, 0, 0), mode="LINEAR")
-show(T["driver"], t + 7.4)
-key(T["driver"], t + 8.3, loc=(SCREW[0], swy, dz + 20.6), rot=(0, 0, 0), mode="LINEAR")
-key(T["driver"], t + 10.4, loc=(SCREW[0], swy, dz + 13), rot=(0, 0, -30), mode="LINEAR")
-key(T["driver"], t + 11.3, loc=(SCREW[0], swy, 90), mode="LINEAR")
-hide(T["driver"], t + 11.1)
 cur = want
+if through:
+    flip(t + 7.2, cur, cur - math.pi)
+    cur -= math.pi
+u = t + D
+key(screw, u + 7.2, loc=(*SCREW, SZ + ss * (SEAT + 35)), sc=HID)
+key(screw, u + 7.5, sc=1)
+base_r = 0 if ss > 0 else math.pi
+key(screw, u + 8.3, loc=(*SCREW, SZ + ss * (SEAT + 7.6)), rot=(base_r, 0, 0), mode="LINEAR")
+key(screw, u + 10.4, loc=(*SCREW, SZ + ss * SEAT), rot=(base_r, 0, -30 * ss), mode="LINEAR")
+dz = TH / 2 + 1.7 + SEAT
+key(T["driver"], u + 7.4, loc=(SCREW[0], swy, SEAT + 72), rot=(0, 0, 0), mode="LINEAR")
+show(T["driver"], u + 7.4)
+key(T["driver"], u + 8.3, loc=(SCREW[0], swy, dz + 7.6), rot=(0, 0, 0), mode="LINEAR")
+key(T["driver"], u + 10.4, loc=(SCREW[0], swy, dz), rot=(0, 0, -30), mode="LINEAR")
+key(T["driver"], u + 11.3, loc=(SCREW[0], swy, SEAT + 77), mode="LINEAR")
+hide(T["driver"], u + 11.1)
 
 # 9 and 10 inspection of both sides
 t = step("middle", 9, [(0, 12, 30, FAR * 0.9, 0, 0, 0), (1.5, -24, 34, FAR * 0.95, 0, 0, 0), (8.9, 22, 34, FAR * 0.95, 0, 0, 0)])
