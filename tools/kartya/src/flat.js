@@ -1,5 +1,5 @@
 // The 2D workbench: a zoomable drawing with check-off, guided inspection, fault log and report.
-import { $, el, CAT_NAMES, partInfo, table } from './shared.js';
+import { $, el, CAT_NAMES, partInfo, sideName, table } from './shared.js';
 import { at, drawSide, partList } from './board.js';
 
 const KINDS = ['Forrasztási hiba', 'Hiányzik', 'Sérült', 'Ferde vagy nem ül fel', 'Rossz irány', 'Egyéb'];
@@ -38,8 +38,9 @@ export function createFlat({ products, loadMap, onClose, onStep, has3d }) {
   }
 
   // ---- geometry
+  const cap = (t) => t[0].toUpperCase() + t.slice(1);
   const cur = () => p.steps[step];
-  const sidesOf = (s) => { const t = s.side.toLowerCase(), a = t.includes('fels'), b = t.includes('als'); return a && b ? 'both' : b ? 'bottom' : 'top'; };
+  const sidesOf = (s) => { const t = s.side.toLowerCase(), [a, b] = ['top', 'bottom'].map((x) => t.includes(sideName(p, x).slice(0, 3))); return a && b ? 'both' : b ? 'bottom' : 'top'; };
   const off = (side) => (view !== 'both' ? 0 : (side === 'top' ? -1 : 1) * (map.h / 2 + map.rail + GAP / 2));
   const shown = (side) => view === 'both' || view === side;
   const stage = (id) => p.steps.findIndex((s) => s.id === id);
@@ -99,6 +100,7 @@ export function createFlat({ products, loadMap, onClose, onStep, has3d }) {
 
   // ---- drawing
   function drawBoard() {
+    root.querySelectorAll('[data-side]').forEach((b) => { if (b.dataset.side !== 'both') b.textContent = cap(sideName(p, b.dataset.side)); });
     svg.innerHTML = ['top', 'bottom'].filter(shown).map((side) => `<g data-board="${side}" transform="translate(0 ${off(side)})">${drawSide(map, side, parts)}</g>`).join('') + '<g id="flat-over"></g>';
     apply();
   }
@@ -111,6 +113,7 @@ export function createFlat({ products, loadMap, onClose, onStep, has3d }) {
       const q = byRef.get(g.dataset.ref);
       g.classList.toggle('ghost', Boolean(q.from) && stage(q.from) > step);
     });
+    svg.querySelectorAll('.b-label').forEach((g) => g.classList.toggle('ghost', stage(g.dataset.from) > step));
     const ring = (ref, side, cls, tag) => {
       const r = area(ref, side), pad = 0.8;
       kids.push(node('rect', { class: `o-ring ${cls}`, x: r.x - pad, y: r.y - pad, width: r.w + 2 * pad, height: r.h + 2 * pad, rx: 0.8, 'data-ref': ref }));
@@ -257,7 +260,7 @@ export function createFlat({ products, loadMap, onClose, onStep, has3d }) {
       kids.push(button('Mérés vége', 'f-btn', () => { measure = null; paint(); }));
     } else {
       const f = picked.ref && partInfo(p, picked.ref);
-      text.append(el('strong', '', picked.ref ? `${picked.ref}: ${f.name}` : 'Pont a kártyán'), el('span', '', picked.ref ? f.info : `${picked.side === 'top' ? 'Felső' : 'Alsó'} oldal, a közepétől ${mm(picked.x)} és ${mm(picked.y)} mm-re`));
+      text.append(el('strong', '', picked.ref ? `${picked.ref}: ${f.name}` : 'Pont a kártyán'), el('span', '', picked.ref ? f.info : `${cap(sideName(p, picked.side))} oldal, a közepétől ${mm(picked.x)} és ${mm(picked.y)} mm-re`));
       const used = picked.ref ? p.steps.map((s, i) => (s.targets.includes(picked.ref) ? i : -1)).filter((i) => i >= 0) : [];
       if (used.length) { const d = el('div', 'f-used'); d.append(el('span', '', 'Lépések:')); used.forEach((i) => d.append(toStep(i))); text.append(d); }
       kids.push(button('Hiba rögzítése', 'f-btn f-bad', () => askFault(picked)));
@@ -305,7 +308,7 @@ export function createFlat({ products, loadMap, onClose, onStep, has3d }) {
     l.append(i);
     const kids = [el('p', 'f-muted', `${p.name}. Kezdés: ${clock(run.started)}. Csak ebben a böngészőben tárolódik.`), l];
     kids.push(run.faults.length
-      ? table('Hibák', ['Sz.', 'Hely', 'Hiba', 'Lépés', ''], run.faults.map((f, n) => { const b = button('Törlés', 'f-link no-print', () => dropFault(n)); b.setAttribute('aria-label', `${n + 1}. hiba törlése`); return [n + 1, f.ref || `${f.side === 'top' ? 'felső' : 'alsó'} (${mm(f.x)}; ${mm(f.y)})`, f.kind + (f.note ? `: ${f.note}` : ''), stepName(f.step), b]; }))
+      ? table('Hibák', ['Sz.', 'Hely', 'Hiba', 'Lépés', ''], run.faults.map((f, n) => { const b = button('Törlés', 'f-link no-print', () => dropFault(n)); b.setAttribute('aria-label', `${n + 1}. hiba törlése`); return [n + 1, f.ref || `${sideName(p, f.side)} (${mm(f.x)}; ${mm(f.y)})`, f.kind + (f.note ? `: ${f.note}` : ''), stepName(f.step), b]; }))
       : el('p', '', 'Nincs rögzített hiba.'));
     kids.push(table('Lépések', ['Lépés', 'Művelet', 'Állapot', 'Elkészült'], p.steps.map((s) => [stepName(s.id), s.op, state(s), mark(s).time ? clock(mark(s).time) : ''])));
     body.replaceChildren(...kids);
@@ -317,7 +320,7 @@ export function createFlat({ products, loadMap, onClose, onStep, has3d }) {
     const cell = (v) => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`; return `"${t.replace(/"/g, '""')}"`; };
     const rows = [['Termék', p.name], ['Sorozatszám', run.serial], ['Kezdés', clock(run.started)], [], ['Lépés', 'Művelet', 'Állapot', 'Elkészült'],
       ...p.steps.map((s) => [stepName(s.id), s.op, state(s), mark(s).time ? clock(mark(s).time) : '']), [], ['Hiba', 'Hely', 'Oldal', 'X (mm)', 'Y (mm)', 'Típus', 'Megjegyzés', 'Lépés', 'Időpont'],
-      ...run.faults.map((f, i) => [i + 1, f.ref || 'pont', f.side === 'top' ? 'felső' : 'alsó', `${mm(f.x).replace('−', '-')}`, `${mm(f.y).replace('−', '-')}`, f.kind, f.note, stepName(f.step), clock(f.time)])];
+      ...run.faults.map((f, i) => [i + 1, f.ref || 'pont', sideName(p, f.side), `${mm(f.x).replace('−', '-')}`, `${mm(f.y).replace('−', '-')}`, f.kind, f.note, stepName(f.step), clock(f.time)])];
     const text = '\ufeff' + rows.map((r) => r.map((v) => (/^-?\d+,\d$/.test(String(v)) ? v : cell(v))).join(';')).join('\r\n');
     const a = el('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
@@ -348,7 +351,7 @@ export function createFlat({ products, loadMap, onClose, onStep, has3d }) {
     const add = (head, sub, f) => { const b = button('', 'f-hit', () => { $('#flat-q').value = ''; hits.hidden = true; f(); }); b.append(el('strong', '', head), el('span', '', sub)); found.push(b); };
     const rank = (r) => { const t = plain(r); return t === q ? 0 : t.startsWith(q) ? 1 : 9; };
     if (map) parts.filter((x) => rank(x.ref) < 9).sort((a, b) => rank(a.ref) - rank(b.ref) || a.ref.localeCompare(b.ref, 'hu', { numeric: true })).slice(0, 8)
-      .forEach((x) => add(x.ref, `${partInfo(p, x.ref).name}, ${x.side === 'top' ? 'felső' : 'alsó'} oldal`, () => pick({ ref: x.ref, x: x.x, y: x.y, side: x.side }, true)));
+      .forEach((x) => add(x.ref, `${partInfo(p, x.ref).name}, ${sideName(p, x.side)} oldal`, () => pick({ ref: x.ref, x: x.x, y: x.y, side: x.side }, true)));
     if (q.length > 1) p.steps.forEach((s, i) => {
       const line = [...(s.parts || []), ...(s.tools || [])].map((r) => r.join(' ')).concat(s.title, `Művelet ${s.op}`, s.do, s.note || '').find((t) => plain(t).includes(q));
       if (line) add(`${i + 1}. ${s.title}`, line, () => go(i));

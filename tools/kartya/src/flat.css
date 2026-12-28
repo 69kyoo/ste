@@ -60,6 +60,8 @@ body.flat-open { overflow: hidden; }
 
 .b-rail { fill: #7ea08c; } .no-rail .b-rail { display: none; }
 .b-pcb { fill: var(--pcb); } .b-pad { fill: #cfcab8; } .b-tin { fill: #d9dcdc; } .b-cer { fill: #b99a76; } .b-res { fill: #23282a; }
+.b-label rect { fill: #f3f5f4; stroke: #46525a; stroke-width: .15; } .b-label text { fill: #1a2320; font-family: var(--mono); text-anchor: middle; dominant-baseline: central; } .no-rail .on-rail { display: none; }
+.b-front { fill: none; stroke: #ffd36b; stroke-width: .7; } .t-usb .b-body, .t-rj45 .b-body, .t-bracket .b-body { fill: #aab4b9; } .t-radsub .b-body { fill: #59646b; } :is(.t-usb, .t-rj45, .t-bracket) .b-ref { fill: #14120a; }
 .b-gold { fill: #d8b45a; } .b-hole { fill: #14392a; } .b-pin { fill: #e5c670; } .b-lock { fill: #8b9599; }
 .b-part { cursor: pointer; } .b-body { fill: #2b3134; stroke: #0c1a13; stroke-width: .12; }
 .t-tant .b-body { fill: #d9a441; } .t-dsub .b-body { fill: #b4bdc1; } .b-shell { fill: #39424a; stroke: #eef1f2; stroke-width: .7; } .t-coax .b-body { fill: #c9a24c; } .t-tact .b-body { fill: #a9b1b4; } .t-signal .b-body { fill: #e9efe9; } .b-slot { fill: #d8b45a; }

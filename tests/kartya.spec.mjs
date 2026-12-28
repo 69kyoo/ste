@@ -180,9 +180,12 @@ test('2D: no overflow and no axe violations, in the report too', async ({ page }
 test('2D works without WebGL', async ({ page }) => {
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   await page.goto('/kartya/');
-  await page.getByRole('button', { name: '2D nézet megnyitása' }).click();
-  await expect(page.locator('#flat[data-ready="hatlap"]')).toBeVisible();
-  await page.locator('#flat-close').click();
+  const { products } = JSON.parse(await page.locator('#catalog').textContent());
+  for (const p of products) {
+    await page.getByRole('button', { name: `2D nézet megnyitása: ${p.name}` }).click();
+    await expect(page.locator(`#flat[data-ready="${p.id}"]`)).toBeVisible();
+    await page.locator('#flat-close').click();
+  }
   await expect(page.getByRole('heading', { name: '10. Final Inspection' })).toBeVisible();
 });
 
@@ -204,4 +207,37 @@ test('no brand marks or document classification in the published text', () => {
   walk(path.join(root, 'kartya')); walk(path.join(root, 'tools/kartya/products'));
   expect(files.length).toBeGreaterThan(2);
   for (const f of files) expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/confidential|national instruments|ni\.com/i);
+});
+
+test('a first frame stamped earlier than the page start does not throw the camera away', async ({ page }) => {
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (f) => raf((t) => f(t - 5000));
+  });
+  await page.goto(`${URL}#/hatlap/3`);
+  await ready(page);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.kartya.camera.position.length())).toBeLessThan(200);
+});
+
+test('every product opens in 3D and 2D, and its marked places exist in both', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(URL);
+  const { products } = JSON.parse(await page.locator('#catalog').textContent());
+  await page.waitForFunction((n) => Number(document.body.dataset.ready) >= n, products.length, { timeout: 60_000 });
+  for (const p of products) {
+    const missing = await page.evaluate(async ({ id, v, steps }) => {
+      const map = await (await fetch(`products/${id}/map.json?v=${v}`)).json();
+      const known = new Set([...map.parts.map((q) => q[0]), ...[...(map.conns || []), ...(map.tht || []), map.smd, map.press].filter(Boolean).map((q) => q.ref)]);
+      return steps.flatMap((s) => s.targets).filter((r) => !known.has(r));
+    }, p);
+    expect(missing, p.id).toEqual([]);
+    await page.evaluate((id) => { location.hash = `#/${id}/${2}/2d`; }, p.id);
+    await expect(page.locator(`#flat[data-ready="${p.id}"]`)).toBeVisible();
+    await expect(page.locator('#flat-svg .b-part').first()).toBeAttached();
+    await page.locator('#flat-close').click();
+    await expect(page.locator('#panel h2')).toHaveText(p.steps[1].title);
+  }
+  expect(errors).toEqual([]);
 });

@@ -5,8 +5,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import * as esbuild from 'esbuild';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -30,11 +31,16 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const products = [], maps = {};
 // every file is linked with a fingerprint, so a cached old one never meets a new page
 const tag = (...parts) => { const h = createHash('sha256'); parts.forEach((x) => h.update(x)); return h.digest('hex').slice(0, 10); };
+// the models do not depend on each other, so Blender builds them side by side
+await Promise.all(catalog.products.map(async (id) => {
+  const layout = path.join(src, id, 'layout.json'), work = path.join(src, id, '.cache');
+  if (!process.argv.includes('--models') && fs.existsSync(path.join(work, 'card.glb'))) return;
+  const script = JSON.parse(read(layout)).builder === 'tht' ? 'build_tht.py' : 'build_card.py';
+  const { stdout } = await promisify(execFile)(process.env.PYTHON || 'python3', [path.join(here, script), layout, work], { maxBuffer: 1 << 28, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
+  console.log(id, stdout.trim().split('\n').at(-1));
+}));
 for (const id of catalog.products) {
   const dir = path.join(src, id), work = path.join(dir, '.cache'), dest = path.join(out, 'products', id);
-  if (process.argv.includes('--models') || !fs.existsSync(path.join(work, 'card.glb'))) {
-    execFileSync(process.env.PYTHON || 'python3', [path.join(here, 'build_card.py'), path.join(dir, 'layout.json'), work], { stdio: 'inherit' });
-  }
   const doc = await io.read(path.join(work, 'card.glb'));
   await doc.transform(dedup(), resample(), prune({ keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   fs.mkdirSync(dest, { recursive: true });
@@ -49,7 +55,11 @@ for (const id of catalog.products) {
   const l = JSON.parse(read(path.join(dir, 'layout.json'))), r2 = (v) => Math.round(v * 100) / 100, bit = (s) => (s === 'bottom' ? 1 : 0);
   const map = {
     w: l.w, h: l.h, rail: l.rail, left: l.left, side_strip: l.side_strip, outline: l.outline, conns: l.conns, press: l.press, smd: l.smd,
-    dsub: { w: 30.8, depth: 12.5, lock: 12.5, shell: [18.6, 9.6], pins: [], ...l.dsub },
+    dsub: l.conns && { w: 30.8, depth: 12.5, lock: 12.5, shell: [18.6, 9.6], pins: [], ...l.dsub },
+    rail_a: l.rail_a, labels: l.labels?.map((q) => [q.text, q.x, q.y, q.w, q.h, bit(q.side), 'rail' in q ? 1 : 0, q.present ? '' : l.flow.find((s) => s.id === q.step).id]),
+    // h is the size along y, as for every other part; from: the step that puts it on the board
+    tht: l.tht?.map((q) => ({ ref: q.ref, kind: q.kind, x: q.x, y: q.y, w: q.w, h: q.d, face: q.face || [0, -1], inner: q.kind === 'box10' ? q.inner : undefined, pins: q.pins, locks: q.locks, from: l.flow.find((s) => s.kind === 'place' && s.refs.includes(q.ref))?.id })),
+    rings: l.tht && [...(l.rings || []), ...(l.plated || []).map(([x, y, r]) => [x, y, r])], dots: l.dots?.map(([x, y, r, s]) => [x, y, r, bit(s)]),
     drill: [...(l.drill || []), ...(l.holes || []).map(([x, y]) => [x, y, 3.4])], fids: l.fids || [],
     parts: l.parts.map((q) => [q.ref, q.type, q.x, q.y, q.w, q.h, bit(q.side)]),
     pads: (l.pads || []).map(([x, y, w, h, a, s]) => [r2(x), r2(y), r2(w), r2(h), r2(a), bit(s)]),
@@ -57,14 +67,14 @@ for (const id of catalog.products) {
   };
   maps[id] = map;
   fs.writeFileSync(path.join(dest, 'map.json'), JSON.stringify(map));
-  products.push({ id, v: tag(fs.readFileSync(path.join(dest, 'card.glb')), JSON.stringify(map)), name: text.name, code: text.code, summary: text.summary, parts: text.parts, total: time.total, events: time.events, steps });
+  products.push({ id, v: tag(fs.readFileSync(path.join(dest, 'card.glb')), JSON.stringify(map)), name: text.name, code: text.code, summary: text.summary, sides: text.sides, parts: text.parts, total: time.total, events: time.events, steps });
 }
 
 await esbuild.build({ entryPoints: [path.join(here, 'src/main.js')], outfile: path.join(out, 'app.js'), bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'none' });
 
 const fonts = read(path.join(site, 'css/site.css')).match(/@font-face \{[^}]+\}/g).join('\n');
 let css = (read(path.join(here, 'src/app.css')) + read(path.join(here, 'src/flat.css'))).replace('/*fonts*/', fonts);
-const text = products.map((p) => `<h2>${esc(p.name)}</h2><button class="btn main flat-only" type="button" hidden>2D nézet megnyitása</button>` + p.steps.map((s, i) => `<h3>${i + 1}. ${esc(s.title)}</h3><ol>${s.do.map((d) => `<li>${esc(d)}</li>`).join('')}</ol>${s.note ? `<p>${esc(s.note)}</p>` : ''}`).join('')).join('\n');
+const text = products.map((p) => `<h2>${esc(p.name)}</h2><button class="btn main flat-only" type="button" hidden>2D nézet megnyitása: ${esc(p.name)}</button>` + p.steps.map((s, i) => `<h3>${i + 1}. ${esc(s.title)}</h3><ol>${s.do.map((d) => `<li>${esc(d)}</li>`).join('')}</ol>${s.note ? `<p>${esc(s.note)}</p>` : ''}`).join('')).join('\n');
 let html = read(path.join(here, 'src/page.html'))
   .replace('<!--steps-->', () => text)
   .replace('<!--flat-->', () => read(path.join(here, 'src/flat.html')))

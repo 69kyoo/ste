@@ -54,7 +54,7 @@ export async function loadProduct(source, data) {
       c.material = c.material.clone();
       c.material.userData.own = c.material.emissive.clone().multiplyScalar(c.material.emissiveIntensity);
       c.material.emissiveIntensity = 1;
-      if (c.material.name === 'led') leds.push(c.material);
+      if (c.material.name.startsWith('led')) leds.push(c.material);
       mats.push(c.material);
     });
     if (kind === 'Solder') joints.set(o.name, mats);
@@ -114,7 +114,7 @@ export async function loadProduct(source, data) {
       for (const mats of joints.values()) for (const m of mats) m.emissive.copy(HOT).multiplyScalar(1.5 * (m.userData.heat || 0));
       const on = THREE.MathUtils.clamp((time - data.events.power) / 1.6, 0, 1);
       uniforms.uPower.value = on;
-      leds.forEach((m) => m.userData.own.setRGB(0.25, 1, 0.5).multiplyScalar(0.03 + on * 2.2));
+      leds.forEach((m) => (m.name === 'led_y' ? m.userData.own.setRGB(1, 0.5, 0.06) : m.userData.own.setRGB(0.25, 1, 0.5)).multiplyScalar(0.03 + on * 2.2));
     },
     update(t, dt, { idle, targets, color, selected }) {
       uniforms.uTime.value = t;

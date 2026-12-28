@@ -486,7 +486,8 @@ function start() {
   }
 
   function frame(now) {
-    const ms = now - last, dt = Math.min(0.1, ms / 1000);
+    // the first frame can carry an earlier stamp than the page start
+    const ms = Math.max(0, now - last), dt = Math.min(0.1, ms / 1000);
     last = now;
     if (flat.opened) return; // nothing to see behind the drawing
     adapt(ms);
