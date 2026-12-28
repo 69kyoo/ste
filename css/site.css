@@ -935,7 +935,7 @@ h1 i { display: inline-block; }
 .no-js .motion-toggle { display: none; }
 @media (prefers-reduced-motion: reduce) { .motion-toggle { display: none; } }
 
-.lv-progress, .lv-bg, .lv-light, .lv-sweep, .lv-num, .boot-screen { display: none; }
+.lv-progress, .lv-bg, .lv-light, .lv-sweep, .lv-num, .boot-screen, .zoom { display: none; }
 .px-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 /* 8-bit mode (easter egg) */
@@ -1106,7 +1106,33 @@ h1 i { display: inline-block; }
   @keyframes lv-text-shine { 0%, 55% { background-position: left bottom, 100% 0; } 90%, 100% { background-position: left bottom, 0% 0; } }
 }
 
+/* ---------- the endless zoom-out after the footer (js/zoom.js) ---------- */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .fx .zoom { display: block; position: relative; z-index: 1; margin-top: clamp(3rem, 8vw, 6rem); }
+  .zoom-stage { position: sticky; top: 0; height: 100vh; overflow: hidden; background: var(--bg); }
+  .zoom-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .zoom-ui {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem;
+    padding: 6rem var(--gutter) calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to top, rgba(12, 12, 13, .92) 35%, rgba(12, 12, 13, 0));
+  }
+  /* mobile browsers: stay above the address bar while it is showing */
+  @supports (height: 100dvh) {
+    .zoom-ui { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px) + 100vh - 100dvh); }
+  }
+  /* the copied page is busy down there: hide it behind the caption */
+  .zoom-stage[data-scene="page"] .zoom-ui { background: linear-gradient(to top, rgba(12, 12, 13, .98) 60%, rgba(12, 12, 13, 0)); }
+  .zoom-cap { flex: 1; min-width: 0; max-width: 34rem; }
+  .zoom-name { font-family: var(--font-display); font-size: var(--step-3); line-height: 1.05; letter-spacing: -.015em; }
+  .zoom-scale { margin-top: .5rem; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .06em; color: var(--accent); }
+  .zoom-scale sup { font-size: .8em; line-height: 0; }
+  .zoom-back { flex: none; background: rgba(12, 12, 13, .7); }
+  /* a link followed from deep space must not fly back through every scene */
+  .zoom-jump { scroll-behavior: auto; }
+}
+
 @media print {
-  .marquee, .motion-toggle, .lv-progress, .lv-bg, .lv-light, .lv-sweep, .lv-num, .boot-screen, .px-toast { display: none !important; }
+  .marquee, .motion-toggle, .lv-progress, .lv-bg, .lv-light, .lv-sweep, .lv-num, .boot-screen, .px-toast, .zoom { display: none !important; }
   html.boot::before { display: none; }
 }
