@@ -104,7 +104,7 @@ test('lang attributes', async ({ page }) => {
 test('script is loaded deferred on both pages', async ({ page }) => {
   for (const p of ['/', '/en/']) {
     await page.goto(p);
-    await expect(page.locator('script[src="/js/site.js"][defer]')).toHaveCount(1);
+    await expect(page.locator('script[src^="/js/site.js?v="][defer]')).toHaveCount(1);
   }
 });
 
@@ -174,7 +174,7 @@ test('redirect decision runs before the stylesheet, from /js/lang.js', async ({ 
   const order = await page.evaluate(() => {
     const els = [...document.head.children];
     return {
-      lang: els.findIndex((e) => e.tagName === 'SCRIPT' && e.getAttribute('src') === '/js/lang.js' && !e.defer && !e.async),
+      lang: els.findIndex((e) => e.tagName === 'SCRIPT' && /^\/js\/lang\.js\?v=/.test(e.getAttribute('src') || '') && !e.defer && !e.async),
       css: els.findIndex((e) => e.tagName === 'LINK' && e.rel === 'stylesheet'),
     };
   });

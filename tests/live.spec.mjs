@@ -156,7 +156,7 @@ for (const path of paths) {
       const ctx = await browser.newContext({ baseURL: test.info().project.use.baseURL });
       await ctx.addInitScript(human);
       const p = await ctx.newPage();
-      await p.route('**/js/live.js', r => r.abort());
+      await p.route('**/js/live.js*', r => r.abort());
       await p.goto(path);
       await expect(p.locator('html')).toHaveClass(/(^|\s)boot(\s|$)/);
       await expect.poll(() => p.evaluate(() => getComputedStyle(document.documentElement, '::before').visibility), { timeout: 5000 }).toBe('hidden');
