@@ -28,7 +28,7 @@ try {
 /** The board geometry for the 2D view, fetched when it is first opened. */
 const maps = new Map();
 const loadMap = (p) => {
-  if (!maps.has(p.id)) maps.set(p.id, (window.KARTYA_MAPS ? Promise.resolve(window.KARTYA_MAPS[p.id]) : fetch(`products/${p.id}/map.json`).then((r) => { if (!r.ok) throw new Error(`map ${r.status}`); return r.json(); })).catch((e) => { maps.delete(p.id); throw e; }));
+  if (!maps.has(p.id)) maps.set(p.id, (window.KARTYA_MAPS ? Promise.resolve(window.KARTYA_MAPS[p.id]) : fetch(`products/${p.id}/map.json?v=${p.v}`).then((r) => { if (!r.ok) throw new Error(`map ${r.status}`); return r.json(); })).catch((e) => { maps.delete(p.id); throw e; }));
   return maps.get(p.id);
 };
 const flatHash = () => { const [, id, n, view] = location.hash.split('/'); const i = products.findIndex((p) => p.id === id); return view === '2d' && i >= 0 ? [i, THREE.MathUtils.clamp((Number.parseInt(n, 10) || 1) - 1, 0, products[i].steps.length - 1)] : null; };
@@ -206,7 +206,7 @@ function start() {
   function load(i) {
     if (!products[i] || wishes.has(i)) return wishes.get(i);
     const p = products[i];
-    const src = inline ? Uint8Array.from(atob(inline[p.id]), (c) => c.charCodeAt(0)).buffer : `products/${p.id}/card.glb`;
+    const src = inline ? Uint8Array.from(atob(inline[p.id]), (c) => c.charCodeAt(0)).buffer : `products/${p.id}/card.glb?v=${p.v}`;
     const job = loadProduct(src, p).then((m) => {
       loaded[i] = m;
       m.pose(p.total);

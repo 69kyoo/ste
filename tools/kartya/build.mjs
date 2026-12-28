@@ -4,6 +4,7 @@
 //   --inline   write one self-contained HTML file instead of ../../kartya
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
@@ -27,6 +28,8 @@ await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 
 const products = [], maps = {};
+// every file is linked with a fingerprint, so a cached old one never meets a new page
+const tag = (...parts) => { const h = createHash('sha256'); parts.forEach((x) => h.update(x)); return h.digest('hex').slice(0, 10); };
 for (const id of catalog.products) {
   const dir = path.join(src, id), work = path.join(dir, '.cache'), dest = path.join(out, 'products', id);
   if (process.argv.includes('--models') || !fs.existsSync(path.join(work, 'card.glb'))) {
@@ -54,7 +57,7 @@ for (const id of catalog.products) {
   };
   maps[id] = map;
   fs.writeFileSync(path.join(dest, 'map.json'), JSON.stringify(map));
-  products.push({ id, name: text.name, code: text.code, summary: text.summary, parts: text.parts, total: time.total, events: time.events, steps });
+  products.push({ id, v: tag(fs.readFileSync(path.join(dest, 'card.glb')), JSON.stringify(map)), name: text.name, code: text.code, summary: text.summary, parts: text.parts, total: time.total, events: time.events, steps });
 }
 
 await esbuild.build({ entryPoints: [path.join(here, 'src/main.js')], outfile: path.join(out, 'app.js'), bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'none' });
@@ -79,7 +82,7 @@ if (inlineTo) {
   console.log(inlineTo, (html.length / 1e6).toFixed(1), 'MB');
 } else {
   fs.writeFileSync(path.join(out, 'app.css'), css);
-  fs.writeFileSync(path.join(out, 'index.html'), html.replace(/<!--\/?site-->\n/g, ''));
+  fs.writeFileSync(path.join(out, 'index.html'), html.replace(/<!--\/?site-->\n/g, '').replace('href="app.css"', `href="app.css?v=${tag(css)}"`).replace('src="app.js"', `src="app.js?v=${tag(fs.readFileSync(path.join(out, 'app.js')))}"`));
   for (const p of products) console.log(p.id, (fs.statSync(path.join(out, 'products', p.id, 'card.glb')).size / 1e6).toFixed(2), 'MB');
   console.log('app.js', (fs.statSync(path.join(out, 'app.js')).size / 1e3).toFixed(0), 'kB');
 }

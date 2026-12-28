@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -159,7 +160,7 @@ test('2D: search finds parts and part numbers, clicking and measuring match the 
 
 test('2D: broken storage and a missing drawing leave the steps usable', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kartya-run:hatlap', '{"steps":null'));
-  await page.route('**/map.json', (r) => r.fulfill({ status: 404 }));
+  await page.route('**/map.json?*', (r) => r.fulfill({ status: 404 }));
   await page.goto(`${URL}#/hatlap/2/2d`);
   await expect(page.locator('#flat-progress')).toContainText('A rajz nem töltődött be');
   await page.locator('#flat-next').click();
@@ -183,6 +184,14 @@ test('2D works without WebGL', async ({ page }) => {
   await expect(page.locator('#flat[data-ready="hatlap"]')).toBeVisible();
   await page.locator('#flat-close').click();
   await expect(page.getByRole('heading', { name: '10. Final Inspection' })).toBeVisible();
+});
+
+test('files are linked with the fingerprint of their content', async () => {
+  const dir = path.join(root, 'kartya'), html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  for (const f of ['app.js', 'app.css']) {
+    const v = createHash('sha256').update(fs.readFileSync(path.join(dir, f))).digest('hex').slice(0, 10);
+    expect(html).toContain(`"${f}?v=${v}"`);
+  }
 });
 
 test('no brand marks or document classification in the published text', () => {
