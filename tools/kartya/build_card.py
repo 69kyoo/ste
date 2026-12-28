@@ -832,10 +832,10 @@ if body:
     a_, b_ = gw / 2, gw / 2 + 1.1
     for yy in (-1, 1):
         q = [(6, gc + yy * a_), (tip, gc + yy * b_), (tip, gc + yy * (b_ - 0.9)), (6, gc + yy * (a_ - 0.9))]
-        m.prism(q if yy < 0 else q[::-1], 0, top_ * 0.82, "black")
+        m.prism(q if yy < 0 else q[::-1], 0.9, top_ * 0.82 - 0.9, "black")
     q = [(5.9, gc - a_), (tip, gc - b_), (tip, gc + b_), (5.9, gc + a_)]
     m.prism(q, 0, 0.9, "black")
-    m.prism(q, top_ * 0.82 - 0.9, 0.9, "black")
+    m.prism(q, top_ * 0.82 - 0.9, top_ * 0.82, "black")
     top_z = top_ + 0.7
 else:
     d_ = 26.0
