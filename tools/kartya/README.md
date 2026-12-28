@@ -8,6 +8,9 @@ PYTHON=python3 node build.mjs --models   # modellek + oldal
 node build.mjs                           # csak az oldal
 ```
 
+A 2D nézet (`src/flat.js`, a rajz: `src/board.js`) ugyanebből a `layout.json`-ból készül, külön rajz nem kell hozzá.
+A pipák és a hibanapló csak a böngészőben (localStorage) tárolódnak.
+
 ## Új termék
 1. `products/<id>/layout.json`: méretek (mm, középponttól), csatlakozók, IC-k, furatok.
 2. `products/<id>/content.json`: lépések, utasítások, alkatrészek, eszközök. A lépések `id`-ja a `build_card.py` idővonalára hivatkozik.

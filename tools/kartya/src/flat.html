@@ -1,0 +1,48 @@
+<section id="flat" aria-labelledby="flat-title" hidden>
+  <header class="f-top">
+    <button id="flat-close" class="f-btn" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 5v6l-6 3.5L2 11V5zM2 5l6 3.5L14 5M8 8.5v6"/></svg>3D nézet</button>
+    <div class="f-title"><h1 id="flat-title" tabindex="-1"></h1><p id="flat-progress"></p></div>
+    <div class="f-search">
+      <label class="sr" for="flat-q">Keresés jelölésre, cikkszámra vagy utasításra</label>
+      <input id="flat-q" type="search" placeholder="Keresés: J4, U42, cikkszám…" autocomplete="off" spellcheck="false">
+      <div id="flat-hits" hidden></div>
+    </div>
+    <button id="flat-report-open" class="f-btn" type="button">Jegyzőkönyv</button>
+  </header>
+  <nav class="f-steps" aria-label="Munkalépések"><ol id="flat-steps"></ol></nav>
+  <div class="f-map">
+    <svg id="flat-svg" role="img" aria-label="A kártya rajza. Alkatrészt a keresővel is megnyithatsz."></svg>
+    <div id="flat-walk" class="f-card" hidden></div>
+    <div id="flat-info" class="f-card" hidden></div>
+    <div class="f-tools">
+      <div class="f-group" role="group" aria-label="Oldal">
+        <button type="button" data-side="top">Felső</button><button type="button" data-side="bottom">Alsó</button><button type="button" data-side="both">Mindkettő</button>
+      </div>
+      <div class="f-group" role="group" aria-label="Nagyítás">
+        <button type="button" id="flat-out" aria-label="Kicsinyítés">−</button><button type="button" id="flat-in" aria-label="Nagyítás">+</button><button type="button" id="flat-fit">Teljes<span class="long">&nbsp;kártya</span></button>
+      </div>
+      <div class="f-group"><button type="button" id="flat-measure" aria-pressed="false">Mérés</button></div>
+    </div>
+  </div>
+  <div class="f-side">
+    <div class="f-tabs" role="group" aria-label="Oldalsáv tartalma"><button type="button" data-tab="step">Utasítás</button><button type="button" data-tab="kit">Anyagok és eszközök</button></div>
+    <div id="flat-panel" tabindex="0" role="region" aria-label="Munkalépés"></div>
+    <div class="f-nav"><button id="flat-prev" class="f-btn" type="button">Előző lépés</button><button id="flat-next" class="f-btn f-main" type="button">Következő lépés</button></div>
+  </div>
+  <p id="flat-live" class="sr" aria-live="polite"></p>
+</section>
+<dialog id="flat-fault" class="f-dialog" aria-labelledby="fault-title">
+  <form method="dialog">
+    <h2 id="fault-title"></h2>
+    <fieldset><legend>Mi a hiba?</legend><div id="fault-kinds"></div></fieldset>
+    <label for="fault-note">Megjegyzés (nem kötelező)</label>
+    <textarea id="fault-note" rows="3" maxlength="500"></textarea>
+    <div class="f-row"><button class="f-btn f-main" value="save">Hiba mentése</button><button class="f-btn" value="cancel" formnovalidate>Mégse</button></div>
+  </form>
+</dialog>
+<dialog id="flat-report" class="f-dialog f-wide" aria-labelledby="report-title">
+  <h2 id="report-title">Jegyzőkönyv</h2>
+  <div id="report-body"></div>
+  <p id="report-status" role="status"></p>
+  <div class="f-row no-print"><button id="report-csv" class="f-btn f-main" type="button">Letöltés táblázatként</button><button id="report-print" class="f-btn" type="button">Nyomtatás</button><button id="report-new" class="f-btn" type="button">Új kártya kezdése</button><button id="report-close" class="f-btn" type="button">Bezárás</button></div>
+</dialog>

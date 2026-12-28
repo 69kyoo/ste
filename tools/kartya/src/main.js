@@ -6,10 +6,9 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createGalaxy } from './galaxy.js';
 import { loadProduct, CATS } from './product.js';
+import { $, el, CAT_NAMES, partInfo, table } from './shared.js';
+import { createFlat } from './flat.js';
 
-const $ = (s) => document.querySelector(s);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const CAT_NAMES = { check: 'Vizuális ellenőrzés', assembly: 'Összeszerelés', polarity: 'Polaritás-ellenőrzés', quality: 'Minőség' };
 const catalog = JSON.parse($('#catalog').textContent);
 const inline = window.KARTYA_INLINE;
 const query = new URLSearchParams(location.search);
@@ -25,7 +24,27 @@ try {
 } catch {
   document.documentElement.classList.add('no-gl');
 }
-if (renderer) start();
+
+/** The board geometry for the 2D view, fetched when it is first opened. */
+const maps = new Map();
+const loadMap = (p) => {
+  if (!maps.has(p.id)) maps.set(p.id, (window.KARTYA_MAPS ? Promise.resolve(window.KARTYA_MAPS[p.id]) : fetch(`products/${p.id}/map.json`).then((r) => { if (!r.ok) throw new Error(`map ${r.status}`); return r.json(); })).catch((e) => { maps.delete(p.id); throw e; }));
+  return maps.get(p.id);
+};
+const flatHash = () => { const [, id, n, view] = location.hash.split('/'); const i = products.findIndex((p) => p.id === id); return view === '2d' && i >= 0 ? [i, THREE.MathUtils.clamp((Number.parseInt(n, 10) || 1) - 1, 0, products[i].steps.length - 1)] : null; };
+
+if (renderer) start(); else startFlatOnly();
+
+/** Without WebGL the 2D view still works, opened from the text version. */
+function startFlatOnly() {
+  let index = 0;
+  const main = $('main');
+  const flat = createFlat({ products, loadMap, has3d: false, onStep: (i) => history.replaceState(null, '', `#/${products[index].id}/${i + 1}/2d`), onClose: () => { main.inert = false; history.replaceState(null, '', location.pathname + location.search); document.querySelector('.flat-only').focus(); } });
+  const open = (i, s) => { index = i; main.inert = true; flat.open(i, s); };
+  document.querySelectorAll('.flat-only').forEach((b, i) => { b.hidden = false; b.addEventListener('click', () => open(i, 0)); });
+  $('#flat-close').textContent = 'Szöveges leírás';
+  if (flatHash()) open(...flatHash());
+}
 
 function start() {
   document.documentElement.classList.add('gl');
@@ -126,6 +145,20 @@ function start() {
     return want;
   }
 
+  // ---- the 2D view lies over the 3D one and shares its step
+  const shield = (on) => { $('main').inert = on; $('.bar-top').inert = on; };
+  const flat = createFlat({
+    products, loadMap, has3d: true,
+    onStep: (i) => { if (state.step !== i) setStep(i, false, true); writeHash(); },
+    onClose: (i, ref) => {
+      shield(false);
+      setStep(i, false, true);
+      if (ref) { state.selected = ref; renderChrome(); }
+      $('#flat-open').focus();
+    },
+  });
+  function openFlat() { state.playing = false; state.explode = false; shield(true); flat.open(state.index, state.step); }
+
   // ---- navigation
   function setMode(mode, index = state.index, { step = 0, instant = false, silent = false } = {}) {
     index = (index + N) % N;
@@ -152,14 +185,17 @@ function start() {
 
   function writeHash() {
     const p = products[state.index];
-    const h = state.mode === 'product' ? `#/${p.id}/${state.step + 1}` : state.mode === 'focus' && p ? `#/${p.id}` : ' ';
+    const h = state.mode === 'product' ? `#/${p.id}/${state.step + 1}${flat.opened ? '/2d' : ''}` : state.mode === 'focus' && p ? `#/${p.id}` : ' ';
     history.replaceState(null, '', h === ' ' ? location.pathname + location.search : h);
   }
 
   function readHash() {
     const [, id, n] = location.hash.split('/');
     const i = products.findIndex((p) => p.id === id);
+    const two = flatHash();
+    if (flat.opened && !two) { flat.hide(); shield(false); }
     if (i < 0) return setMode('overview', 0, { instant: true, silent: true });
+    if (two) { setMode('product', i, { step: two[1], instant: true, silent: true }); openFlat(); return; }
     const step = Number.parseInt(n, 10);
     if (step >= 1 && step <= products[i].steps.length) setMode('product', i, { step: step - 1, instant: true, silent: true });
     else setMode('focus', i, { instant: true, silent: true });
@@ -274,18 +310,6 @@ function start() {
     partTags = new Map();
   }
 
-  const partInfo = (p, name) => p.parts[name] || p.parts[`${name[0]}*`] || { name: 'Apró SMD alkatrészek', info: 'Ellenállások és kondenzátorok, gépi beültetéssel' };
-
-  function table(title, heads, rows) {
-    const f = el('section', 'block'), t = el('table'), h = el('tr'), th = el('thead'), tb = el('tbody');
-    f.append(el('h3', '', title));
-    heads.forEach((x) => { const c = el('th', '', x); c.scope = 'col'; h.append(c); });
-    th.append(h);
-    rows.forEach((r) => { const tr = el('tr'); r.forEach((c) => tr.append(el('td', '', c))); tb.append(tr); });
-    t.append(th, tb); f.append(t);
-    return f;
-  }
-
   function renderStep() {
     const p = data(state.index), s = p.steps[state.step], box = $('#instruction');
     const top = el('div', 'step-head');
@@ -340,13 +364,14 @@ function start() {
   on('#next-step', () => setStep(state.step + 1));
   on('#explode', toggleExplode);
   on('#side', otherSide);
+  on('#flat-open', openFlat);
   on('#labels', () => { state.labels = !state.labels; renderChrome(); });
   on('#follow', () => { state.follow = !state.follow; fly = null; controls.enabled = true; renderChrome(); });
   on('#part-close', () => { state.selected = null; renderChrome(); });
   $('#scrub').addEventListener('input', (e) => { state.playing = false; state.explode = false; state.follow = true; seek(Number(e.target.value)); renderChrome(); });
 
   addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.target.id === 'scrub') return;
+    if (flat.opened || e.altKey || e.ctrlKey || e.metaKey || e.target.id === 'scrub') return;
     const prod = state.mode === 'product';
     if (e.key === 'ArrowRight') prod ? setStep(state.step + 1) : $('#next').click();
     else if (e.key === 'ArrowLeft') prod ? setStep(state.step - 1) : $('#prev').click();
@@ -463,6 +488,7 @@ function start() {
   function frame(now) {
     const ms = now - last, dt = Math.min(0.1, ms / 1000);
     last = now;
+    if (flat.opened) return; // nothing to see behind the drawing
     adapt(ms);
     if (!calm) clock += dt;
     const prod = state.mode === 'product', m = loaded[state.index], p = products[state.index];
@@ -548,5 +574,5 @@ function start() {
   if (state.mode === 'overview' && !calm) { camera.position.set(-40, 90, 170); fly.time = 3.4; fly.p0.copy(camera.position); }
   renderer.setAnimationLoop(frame);
   (async () => { for (let i = 0; i < products.length; i++) await load(i); })();
-  window.kartya = { state, setMode, setStep, seek, get flying() { return Boolean(fly); }, camera, controls };
+  window.kartya = { state, flat, setMode, setStep, seek, get flying() { return Boolean(fly); }, camera, controls };
 }

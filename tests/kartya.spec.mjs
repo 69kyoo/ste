@@ -81,6 +81,110 @@ test('without WebGL the steps are readable as text', async ({ page }) => {
   await expect(page.locator('.pager')).toBeHidden();
 });
 
+// ---- 2D view
+const flat = async (page, step = 7) => {
+  await page.goto(`${URL}#/hatlap/${step}/2d`);
+  await expect(page.locator('#flat[data-ready="hatlap"]')).toBeVisible({ timeout: 60_000 });
+};
+const run = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('kartya-run:hatlap')));
+
+test('the 2D button opens the same step, and 3D takes the step back', async ({ page }) => {
+  await page.goto(`${URL}#/hatlap/4`);
+  await ready(page);
+  await page.locator('#flat-open').click();
+  await expect(page.locator('#flat-panel h2')).toHaveText('4. Beültetés');
+  await expect(page).toHaveURL(/#\/hatlap\/4\/2d$/);
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/#\/hatlap\/5\/2d$/);
+  await page.locator('#flat-close').click();
+  await expect(page.locator('#flat')).toBeHidden();
+  await expect(page.locator('#panel h2')).toHaveText('Szelektív');
+  await expect(page).toHaveURL(/#\/hatlap\/5$/);
+  await expect(page.locator('#flat-open')).toBeFocused();
+});
+
+test('2D: guided check logs faults, survives a reload and starts over', async ({ page }) => {
+  await flat(page);
+  await page.locator('#flat-panel input[type=checkbox]').check();
+  await page.getByRole('button', { name: 'Végigvezetés a helyeken' }).click();
+  await page.locator('#flat-walk .f-ok').click();
+  await expect(page.locator('#flat-walk strong')).toHaveText('J3');
+  // cancelling must not log anything, and must not leak into the next save
+  await page.locator('#flat-walk .f-bad').click();
+  await page.getByRole('button', { name: 'Mégse' }).click();
+  expect((await run(page)).faults).toHaveLength(0);
+  await page.locator('#flat-walk .f-bad').click();
+  await page.getByLabel('Hiányzik').check();
+  await page.locator('#fault-note').fill('=1+1 <b>x</b>');
+  await page.getByRole('button', { name: 'Hiba mentése' }).click();
+  for (let i = 4; i <= 9; i++) { await expect(page.locator('#flat-walk strong')).toHaveText(`J${i}`); await page.locator('#flat-walk .f-ok').click(); }
+  await expect(page.locator('#flat-walk')).toBeHidden();
+  await expect(page.locator('#flat-progress')).toHaveText('1 / 10 lépés kész, 1 hiba');
+  await page.reload();
+  await expect(page.locator('#flat-progress')).toHaveText('1 / 10 lépés kész, 1 hiba');
+  await page.locator('#flat-report-open').click();
+  await expect(page.locator('#report-body')).toContainText('Hiányzik: =1+1 <b>x</b>');
+  await page.locator('#report-serial').fill('SN 1');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#report-csv').click()]);
+  expect(file.suggestedFilename()).toBe('jegyzokonyv-SN_1.csv');
+  expect(fs.readFileSync(await file.path(), 'utf8')).toContain(`"'=1+1 <b>x</b>"`);
+  await page.getByRole('button', { name: '1. hiba törlése' }).click();
+  expect((await run(page)).steps.touch.at.J3).toBeUndefined();
+  await page.locator('#report-new').click();
+  await page.locator('#report-new').click();
+  await expect(page.locator('#flat-progress')).toHaveText('0 / 10 lépés kész');
+});
+
+test('2D: search finds parts and part numbers, clicking and measuring match the drawing', async ({ page }) => {
+  await flat(page);
+  await page.locator('#flat-q').fill('u42');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#flat-info strong')).toContainText('U42');
+  await expect(page.locator('[data-side=bottom]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#flat-q').fill('764896');
+  await page.locator('#flat-hits button').first().click();
+  await expect(page.locator('#flat-panel h2')).toHaveText('8. Press and Bracket');
+  await page.locator('#flat-q').fill('nincsilyen');
+  await expect(page.locator('#flat-hits')).toContainText('Nincs találat');
+  await page.locator('#flat-q').fill('');
+  await page.locator('[data-side=top]').click();
+  const tap = async (ref) => { const b = await page.locator(`[data-board=top] [data-ref=${ref}] .b-body`).boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
+  await tap('J5');
+  await expect(page.locator('#flat-info strong')).toHaveText('J5: D-sub csatlakozó');
+  await page.locator('#flat-measure').click();
+  await tap('J2'); await tap('J9');
+  const m = JSON.parse(fs.readFileSync(path.join(root, 'kartya/products/hatlap/map.json'), 'utf8')).conns;
+  await expect(page.locator('#flat-info strong')).toHaveText(`${(m[7].x - m[0].x).toFixed(1).replace('.', ',')} mm`);
+});
+
+test('2D: broken storage and a missing drawing leave the steps usable', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kartya-run:hatlap', '{"steps":null'));
+  await page.route('**/map.json', (r) => r.fulfill({ status: 404 }));
+  await page.goto(`${URL}#/hatlap/2/2d`);
+  await expect(page.locator('#flat-progress')).toContainText('A rajz nem töltődött be');
+  await page.locator('#flat-next').click();
+  await expect(page.locator('#flat-panel h2')).toHaveText('3. Middle Prep');
+});
+
+test('2D: no overflow and no axe violations, in the report too', async ({ page }) => {
+  await flat(page, 8);
+  const scan = async () => expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.f-top').scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Végigvezetés a helyeken' }).click();
+  await scan();
+  await page.locator('#flat-report-open').click();
+  await scan();
+});
+
+test('2D works without WebGL', async ({ page }) => {
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await page.goto('/kartya/');
+  await page.getByRole('button', { name: '2D nézet megnyitása' }).click();
+  await expect(page.locator('#flat[data-ready="hatlap"]')).toBeVisible();
+  await page.locator('#flat-close').click();
+  await expect(page.getByRole('heading', { name: '10. Final Inspection' })).toBeVisible();
+});
+
 test('no brand marks or document classification in the published text', () => {
   const files = [];
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {

@@ -26,7 +26,7 @@ const catalog = JSON.parse(read(path.join(src, 'catalog.json')));
 await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 
-const products = [];
+const products = [], maps = {};
 for (const id of catalog.products) {
   const dir = path.join(src, id), work = path.join(dir, '.cache'), dest = path.join(out, 'products', id);
   if (process.argv.includes('--models') || !fs.existsSync(path.join(work, 'card.glb'))) {
@@ -42,16 +42,29 @@ for (const id of catalog.products) {
     if (!c) throw new Error(`${id}: missing text for step ${t.id}`);
     return { ...c, ...t };
   });
+  // the 2D drawing needs the plain geometry only: short rows instead of named fields
+  const l = JSON.parse(read(path.join(dir, 'layout.json'))), r2 = (v) => Math.round(v * 100) / 100, bit = (s) => (s === 'bottom' ? 1 : 0);
+  const map = {
+    w: l.w, h: l.h, rail: l.rail, left: l.left, side_strip: l.side_strip, outline: l.outline, conns: l.conns, press: l.press, smd: l.smd,
+    dsub: { w: 30.8, depth: 12.5, lock: 12.5, shell: [18.6, 9.6], pins: [], ...l.dsub },
+    drill: [...(l.drill || []), ...(l.holes || []).map(([x, y]) => [x, y, 3.4])], fids: l.fids || [],
+    parts: l.parts.map((q) => [q.ref, q.type, q.x, q.y, q.w, q.h, bit(q.side)]),
+    pads: (l.pads || []).map(([x, y, w, h, a, s]) => [r2(x), r2(y), r2(w), r2(h), r2(a), bit(s)]),
+    chips: (l.chips || []).map(([x, y, w, h, a, s, kind]) => [r2(x), r2(y), r2(w), r2(h), r2(a), bit(s), kind === 'resistor' || (!kind && (x * 3.1 + y * 5.3) % 1 < 0.45) ? 1 : 0]),
+  };
+  maps[id] = map;
+  fs.writeFileSync(path.join(dest, 'map.json'), JSON.stringify(map));
   products.push({ id, name: text.name, code: text.code, summary: text.summary, parts: text.parts, total: time.total, events: time.events, steps });
 }
 
 await esbuild.build({ entryPoints: [path.join(here, 'src/main.js')], outfile: path.join(out, 'app.js'), bundle: true, minify: true, format: 'esm', target: 'es2022', legalComments: 'none' });
 
 const fonts = read(path.join(site, 'css/site.css')).match(/@font-face \{[^}]+\}/g).join('\n');
-let css = read(path.join(here, 'src/app.css')).replace('/*fonts*/', fonts);
-const text = products.map((p) => `<h2>${esc(p.name)}</h2>` + p.steps.map((s, i) => `<h3>${i + 1}. ${esc(s.title)}</h3><ol>${s.do.map((d) => `<li>${esc(d)}</li>`).join('')}</ol>${s.note ? `<p>${esc(s.note)}</p>` : ''}`).join('')).join('\n');
+let css = (read(path.join(here, 'src/app.css')) + read(path.join(here, 'src/flat.css'))).replace('/*fonts*/', fonts);
+const text = products.map((p) => `<h2>${esc(p.name)}</h2><button class="btn main flat-only" type="button" hidden>2D nézet megnyitása</button>` + p.steps.map((s, i) => `<h3>${i + 1}. ${esc(s.title)}</h3><ol>${s.do.map((d) => `<li>${esc(d)}</li>`).join('')}</ol>${s.note ? `<p>${esc(s.note)}</p>` : ''}`).join('')).join('\n');
 let html = read(path.join(here, 'src/page.html'))
   .replace('<!--steps-->', () => text)
+  .replace('<!--flat-->', () => read(path.join(here, 'src/flat.html')))
   .replace('<!--catalog-->', () => JSON.stringify({ slots: Math.max(catalog.slots, products.length + 2), products }).replace(/</g, '\\u003c'));
 
 if (inlineTo) {
@@ -61,7 +74,7 @@ if (inlineTo) {
   html = html.replace(/<!--site-->[\s\S]*<!--\/site-->\n/, '<meta name="robots" content="noindex">\n')
     .replace('<link rel="stylesheet" href="app.css">', () => `<style>${css}</style>`)
     .replace(/<a class="brand"[\s\S]*?<\/a>/, '')
-    .replace('<script type="module" src="app.js"></script>', () => `<script>window.KARTYA_INLINE=${JSON.stringify(models)}</script>\n<script type="module">${js}</script>`);
+    .replace('<script type="module" src="app.js"></script>', () => `<script>window.KARTYA_INLINE=${JSON.stringify(models)};window.KARTYA_MAPS=${JSON.stringify(maps)}</script>\n<script type="module">${js}</script>`);
   fs.writeFileSync(path.resolve(inlineTo), html);
   console.log(inlineTo, (html.length / 1e6).toFixed(1), 'MB');
 } else {
