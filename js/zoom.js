@@ -24,6 +24,8 @@
   var g = canvas.getContext && canvas.getContext('2d');
   if (!g) return;
   foot.parentNode.insertBefore(zoom, foot.nextSibling);
+  /* the styles are missing or from an older version: end the page at the footer */
+  if (getComputedStyle(stage).position !== 'sticky') { foot.parentNode.removeChild(zoom); return; }
 
   /* ---- Helpers ------------------------------------------------------------ */
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }

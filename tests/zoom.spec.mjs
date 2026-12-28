@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 
 const SCENES = ['page', 'room', 'city', 'earth', 'solar', 'galaxy', 'web', 'universe', 'multiverse'];
@@ -98,3 +100,25 @@ for (const path of ['/', '/en/']) {
     });
   });
 }
+
+test('css and js are linked with the fingerprint of their content (tests/tools/stamp.mjs)', async () => {
+  const root = new URL('../', import.meta.url);
+  for (const page of ['index.html', 'en/index.html', '404.html']) {
+    const links = [...fs.readFileSync(new URL(page, root), 'utf8').matchAll(/"\/((?:css|js)\/[^"?]+)(?:\?v=(\w+))?"/g)];
+    expect(links.length).toBeGreaterThan(0);
+    for (const [, file, v] of links) {
+      expect(v, `${page} ${file}`).toBe(createHash('sha256').update(fs.readFileSync(new URL(file, root))).digest('hex').slice(0, 10));
+    }
+  }
+});
+
+test('with an outdated stylesheet the page ends at the footer instead of breaking', async ({ page }) => {
+  await page.route('**/css/site.css*', async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replace(/\.zoom/g, '.gone') });
+  });
+  await page.goto('/');
+  await expect(page.locator('.lv-progress')).toHaveCount(1);
+  await page.waitForLoadState('load');
+  await expect(page.locator('.zoom')).toHaveCount(0);
+});

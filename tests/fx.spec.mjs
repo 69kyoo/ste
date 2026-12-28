@@ -350,7 +350,7 @@ for (const path of paths) {
 
     test('cards already in view at load skip the wipe', async ({ page }) => {
       // an instant jump, as with a restored scroll position (the site's own anchors scroll smoothly)
-      await page.route('**/css/site.css', async route => { const res = await route.fetch(); await route.fulfill({ response: res, body: (await res.text()) + ' html{scroll-behavior:auto!important}' }); });
+      await page.route('**/css/site.css*', async route => { const res = await route.fetch(); await route.fulfill({ response: res, body: (await res.text()) + ' html{scroll-behavior:auto!important}' }); });
       await page.goto(path + '#work');
       const m = page.locator('.project-media').first();
       await expect(m).toHaveClass(/fx-in/);
