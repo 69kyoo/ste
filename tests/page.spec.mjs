@@ -10,7 +10,8 @@ const pages = [
 async function loadFully(page, path) {
   await page.goto(path, { waitUntil: 'networkidle' });
   await page.evaluate(async () => {
-    for (let y = 0; y < document.body.scrollHeight; y += 400) {
+    const end = document.querySelector('.site-footer').getBoundingClientRect().bottom + scrollY;
+    for (let y = 0; y < end; y += 400) {
       window.scrollTo(0, y);
       await new Promise(r => setTimeout(r, 30));
     }
