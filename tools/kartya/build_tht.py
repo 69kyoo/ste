@@ -6,12 +6,18 @@ The layout's "tht" list holds the parts (origin at the centre of the body, pins 
 "labels" the stickers and "flow" the steps in order; every step names the scene that plays it.
 Needs `pip install bpy pillow`. Writes card.glb, card.blend and timeline.json.
 """
+from types import SimpleNamespace
+
 from kit import *
 from kit import math, np  # noqa: F401
 
 Z = TH / 2
 THT = {q["ref"]: q for q in LAYOUT["tht"]}
 FLOW = LAYOUT["flow"]
+if LAYOUT.get("case"):
+    import cased
+else:
+    cased = None
 
 
 # ---------------------------------------------------------------- through-hole parts, front towards -y
@@ -189,11 +195,11 @@ def dsub(m, q):
             m.box(x, y, -2.9, 0.6, 0.5, 2.9, "tin")
 
 
-KINDS = {"minifit": minifit, "bracket": bracket, "switch": switch, "usb": usb, "rj45": rj45, "leds": leds, "box10": box10, "dsub": dsub}
-OWN_PINS = {"minifit", "bracket", "box10", "dsub"}
+KINDS = {"minifit": minifit, "bracket": bracket, "switch": switch, "usb": usb, "rj45": rj45, "leds": leds, "box10": box10, "dsub": dsub, **(cased.KINDS if cased else {})}
+OWN_PINS = {"minifit", "bracket", "box10", "dsub", "hdr3"}
 parts, joints, legs, home, turn = {}, {}, {}, {}, {}
 for ref, q in THT.items():
-    rot = {(0, -1): 0, (-1, 0): -math.pi / 2, (1, 0): math.pi / 2}[tuple(q.get("face", (0, -1)))]
+    rot = {(0, -1): 0, (-1, 0): -math.pi / 2, (1, 0): math.pi / 2, (0, 1): math.pi}[tuple(q.get("face", (0, -1)))]
     ca, sa = round(math.cos(rot)), round(math.sin(rot))
     # pins are given on the board; the builders want them seen from the part
     loc = {**q, "pins": [(x * ca + y * sa, -x * sa + y * ca, dia, sq) for x, y, dia, sq in q["pins"]]}
@@ -233,6 +239,9 @@ def label_mesh(q, seed):
         m.text("UK", 0, h * 0.2, z, w * 0.52, "ink")
         m.text("CA", 0, -h * 0.2, z, w * 0.52, "ink")
         return m
+    if q.get("plain"):
+        m.text(q["text"], 0, 0, z, h * 0.42, "ink")
+        return m
     side = h * 0.8
     if q.get("bars"):
         x = -w * 0.46
@@ -271,8 +280,8 @@ for i, q in enumerate(LAYOUT.get("labels", [])):
 # ---------------------------------------------------------------- tools
 RAILED = {}  # filled while the steps are laid out
 FAR = max(W, 1.5 * PH) * 1.25
-first_solder = next(s for s in FLOW if s["kind"] == "solder")
-cut_first = [s["kind"] for s in FLOW].index("depanel") < FLOW.index(first_solder)
+first_solder = next(s for s in FLOW if s["kind"] in ("solder", "wave"))
+cut_first = not RAIL or [s["kind"] for s in FLOW].index("depanel") < FLOW.index(first_solder)
 FH = H if cut_first else PH
 
 
@@ -366,6 +375,8 @@ if any(s.get("gauge") for s in FLOW):
     wanted.append(("gauge", t_gauge))
 if any(s.get("screw") for s in FLOW):
     wanted.append(("driver", t_driver))
+if cased:
+    wanted += cased.TOOLS.items()
 T = {n: tool("T_" + n, f) for n, f in wanted}
 m = Mesh()
 m.box(0, 0, -22, 0.3, PH + 20, 44, "fx_scan_sheet")
@@ -739,6 +750,8 @@ def f_fa(s):
 
 
 SCENES = {"label": f_label, "aa": f_aa, "depanel": f_depanel, "place": f_place, "solder": f_solder, "post": f_post, "touch": f_touch, "inspect": f_inspect, "fa": f_fa}
+if cased:
+    SCENES.update(cased.scenes(SimpleNamespace(T=T, parts=parts, joints=joints, THT=THT, FAR=FAR, turn_to=turn_to, drop=drop, sweep=sweep)))
 for s in FLOW:
     SCENES[s["kind"]](s)
 assert not under(), "the timeline must end with the top side up"

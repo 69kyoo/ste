@@ -229,7 +229,8 @@ test('every product opens in 3D and 2D, and its marked places exist in both', as
   for (const p of products) {
     const missing = await page.evaluate(async ({ id, v, steps }) => {
       const map = await (await fetch(`products/${id}/map.json?v=${v}`)).json();
-      const known = new Set([...map.parts.map((q) => q[0]), ...[...(map.conns || []), ...(map.tht || []), map.smd, map.press].filter(Boolean).map((q) => q.ref)]);
+      const known = new Set([...map.parts.map((q) => q[0]), ...[...(map.conns || []), ...(map.tht || []), map.smd, map.press].filter(Boolean).map((q) => q.ref),
+        ...(map.case ? [...map.case.posts.map((_, i) => `CSAVAR${i + 1}`), ...map.case.feet.map((_, i) => `TALP${i + 1}`)] : [])]);
       return steps.flatMap((s) => s.targets).filter((r) => !known.has(r));
     }, p);
     expect(missing, p.id).toEqual([]);
@@ -240,4 +241,23 @@ test('every product opens in 3D and 2D, and its marked places exist in both', as
     await expect(page.locator('#panel h2')).toHaveText(p.steps[1].title);
   }
   expect(errors).toEqual([]);
+});
+
+test('a dobozos termék 2D rajza a lépéssel együtt változik', async ({ page }) => {
+  const open = async (step, side) => {
+    await page.goto(`/kartya/?q=low&s=${step}#/doboz/${step}/2d`);
+    await expect(page.locator('#flat[data-ready="doboz"]')).toBeVisible({ timeout: 60_000 });
+    await page.click(`[data-side="${side}"]`);
+  };
+  await open(4, 'bottom');
+  await expect(page.locator('.b-tape:not(.away)')).toHaveCount(3);
+  await expect(page.locator('.b-case:not(.away)')).toHaveCount(0);
+  await open(9, 'top');
+  await expect(page.locator('.b-jumper:not(.away)')).toHaveCount(1);
+  await expect(page.locator('.o-ring.todo')).toHaveCount(4);
+  await open(10, 'bottom');
+  await expect(page.locator('.b-tape:not(.away)')).toHaveCount(0);
+  await expect(page.locator('.b-case:not(.away)')).toHaveCount(1);
+  await expect(page.locator('.t-csavar:not(.away)')).toHaveCount(4);
+  await expect(page.locator('.t-talp:not(.away)')).toHaveCount(0);
 });

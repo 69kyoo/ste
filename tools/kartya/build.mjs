@@ -56,9 +56,10 @@ for (const id of catalog.products) {
   const map = {
     w: l.w, h: l.h, rail: l.rail, left: l.left, side_strip: l.side_strip, outline: l.outline, conns: l.conns, press: l.press, smd: l.smd,
     dsub: l.conns && { w: 30.8, depth: 12.5, lock: 12.5, shell: [18.6, 9.6], pins: [], ...l.dsub },
-    rail_a: l.rail_a, labels: l.labels?.map((q) => [q.text, q.x, q.y, q.w, q.h, bit(q.side), 'rail' in q ? 1 : 0, q.present ? '' : l.flow.find((s) => s.id === q.step).id]),
+    rail_a: l.rail_a, labels: l.labels?.map((q) => { const up = Math.abs(Math.sin(q.rot || 0)) > 0.7; return [q.text, q.x, q.y, up ? q.h : q.w, up ? q.w : q.h, bit(q.side), 'rail' in q ? 1 : 0, q.present ? '' : l.flow.find((s) => s.id === q.step).id, ...(up ? [1] : [])]; }),
     // h is the size along y, as for every other part; from: the step that puts it on the board
     tht: l.tht?.map((q) => ({ ref: q.ref, kind: q.kind, x: q.x, y: q.y, w: q.w, h: q.d, face: q.face || [0, -1], inner: q.kind === 'box10' ? q.inner : undefined, pins: q.pins, locks: q.locks, from: l.flow.find((s) => s.kind === 'place' && s.refs.includes(q.ref))?.id })),
+    case: l.case, tapes: l.tapes,
     rings: l.tht && [...(l.rings || []), ...(l.plated || []).map(([x, y, r]) => [x, y, r])], dots: l.dots?.map(([x, y, r, s]) => [x, y, r, bit(s)]),
     drill: [...(l.drill || []), ...(l.holes || []).map(([x, y]) => [x, y, 3.4])], fids: l.fids || [],
     parts: l.parts.map((q) => [q.ref, q.type, q.x, q.y, q.w, q.h, bit(q.side)]),

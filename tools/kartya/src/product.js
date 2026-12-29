@@ -101,11 +101,12 @@ export async function loadProduct(source, data) {
       if (k > 0) {
         for (const p of parts.values()) {
           const side = p.node.position.y >= 0 ? 1 : -1;
-          const far = p.ref === 'SMD' ? 0.16 : /^J/.test(p.ref) ? 0.62 : 0.38;
+          const far = /^CSAVAR/.test(p.ref) ? 1.02 : /^TALP/.test(p.ref) ? 1.24 : p.ref === 'SMD' ? 0.16 : /^J/.test(p.ref) ? 0.62 : 0.38;
           lift(p.node, side * far * k);
         }
         const s = gltf.scene.getObjectByName('Screw');
         if (s) lift(s, Math.sign(s.position.y) * 0.95 * k);
+        for (const [name, by] of [['Case_Top', 1.05], ['Case_Bottom', -0.62]]) { const c = gltf.scene.getObjectByName(name); if (c) lift(c, by * k); }
       }
       for (const [name, at] of data.events.heat) {
         const dt = time - at, heat = dt > -0.25 && dt < 3 ? (dt < 0 ? 1 : Math.exp(-dt * 1.6)) : 0;

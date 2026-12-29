@@ -1,0 +1,459 @@
+{
+ "name": "157995B-01L",
+ "code": "157995B-01L",
+ "summary": "CCA,USB-DIO32HS",
+ "parts": {
+  "J1": {
+   "name": "Sorkapocs, 4 pólusú",
+   "info": "765168-01 · CONN,4 POLE,3.5MM HORIZONTAL TERMINAL BLOCK,H=.335IN. A vezetékbekötési oldal a kártya széle felé néz."
+  },
+  "J2": {
+   "name": "Sorkapocs, 4 pólusú",
+   "info": "765168-01 · CONN,4 POLE,3.5MM HORIZONTAL TERMINAL BLOCK,H=.335IN. A vezetékbekötési oldal a kártya széle felé néz."
+  },
+  "J3": {
+   "name": "Sorkapocs, 6 pólusú",
+   "info": "762554-01 · CONN, 6 POLE, 3.5MM HORIZONTAL TERMINAL BLOCK. A vezetékbekötési oldal a kártya széle felé néz."
+  },
+  "J4": {
+   "name": "Sorkapocs, 6 pólusú",
+   "info": "762554-01 · CONN, 6 POLE, 3.5MM HORIZONTAL TERMINAL BLOCK. A vezetékbekötési oldal a kártya széle felé néz."
+  },
+  "J5": {
+   "name": "Sorkapocs, 6 pólusú",
+   "info": "762554-01 · CONN, 6 POLE, 3.5MM HORIZONTAL TERMINAL BLOCK. A vezetékbekötési oldal a kártya széle felé néz."
+  },
+  "J6": {
+   "name": "Sorkapocs, 6 pólusú",
+   "info": "762554-01 · CONN, 6 POLE, 3.5MM HORIZONTAL TERMINAL BLOCK. A vezetékbekötési oldal a kártya széle felé néz."
+  },
+  "J7": {
+   "name": "Sorkapocs, 6 pólusú",
+   "info": "762554-01 · CONN, 6 POLE, 3.5MM HORIZONTAL TERMINAL BLOCK. A vezetékbekötési oldal a kártya széle felé néz."
+  },
+  "J8": {
+   "name": "Sorkapocs, 6 pólusú",
+   "info": "762554-01 · CONN, 6 POLE, 3.5MM HORIZONTAL TERMINAL BLOCK. A vezetékbekötési oldal a kártya széle felé néz."
+  },
+  "J9": {
+   "name": "Sorkapocs, 6 pólusú",
+   "info": "762554-01 · CONN, 6 POLE, 3.5MM HORIZONTAL TERMINAL BLOCK. A vezetékbekötési oldal a kártya széle felé néz."
+  },
+  "J10": {
+   "name": "Sorkapocs, 6 pólusú",
+   "info": "762554-01 · CONN, 6 POLE, 3.5MM HORIZONTAL TERMINAL BLOCK. A vezetékbekötési oldal a kártya széle felé néz."
+  },
+  "J11": {
+   "name": "USB-csatlakozó, B típus",
+   "info": "762973-01 · CONN,USB,B-SERIES,RT ANGLE,HIGH RETENTION,THRU HOLE,H=.433IN"
+  },
+  "DS1": {
+   "name": "Kettős zöld LED",
+   "info": "735240-01 · LED,TH,DUAL,VERTICAL,GREEN/GREEN, RIGHT ANGLE,DOME LENS,H=.38IN"
+  },
+  "W3": {
+   "name": "Tüskesor jumperrel",
+   "info": "760013-03 · CONN,HDR,1X3,.1CT,.230H,30UGOLD/200UTIN. A jumper a végén PULL DN állásban van."
+  },
+  "W4": {
+   "name": "Tüskesor jumperrel",
+   "info": "760013-03 · CONN,HDR,1X3,.1CT,.230H,30UGOLD/200UTIN. A jumper a végén PULL DN állásban van."
+  },
+  "W5": {
+   "name": "Tüskesor jumperrel",
+   "info": "760013-03 · CONN,HDR,1X3,.1CT,.230H,30UGOLD/200UTIN. A jumper a végén PULL DN állásban van."
+  },
+  "W6": {
+   "name": "Tüskesor jumperrel",
+   "info": "760013-03 · CONN,HDR,1X3,.1CT,.230H,30UGOLD/200UTIN. A jumper a végén PULL DN állásban van."
+  },
+  "CSAVAR*": {
+   "name": "Házcsavar",
+   "info": "746482-01 · SCREW, TYPE B, PHILLIPS, PAN HEAD, SS, #4 X 3/4''. Nyomaték: 5,0 in-lb."
+  },
+  "TALP*": {
+   "name": "Öntapadó talp",
+   "info": "746466-01 · BUMPER, SELF-ADHESIVE, 1/2 IN TAPERED, BLACK"
+  },
+  "U68": {
+   "name": "BGA tokozású áramkör",
+   "info": "324 forraszgolyó, 18 × 18-as rácsban. Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "U7": {
+   "name": "128 lábú áramkör",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "U*": {
+   "name": "Integrált áramkör",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "CR*": {
+   "name": "Dióda",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "C*": {
+   "name": "Kondenzátor",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "RP*": {
+   "name": "Ellenállás-hálózat",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "R*": {
+   "name": "Ellenállás",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "L*": {
+   "name": "Tekercs",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "Q*": {
+   "name": "Tranzisztor",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "Y*": {
+   "name": "Kristály",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  }
+ },
+ "steps": [
+  {
+   "id": "label",
+   "op": "15 Címkézés",
+   "title": "Címkék ellenőrzése és felragasztása",
+   "cat": "assembly",
+   "side": "Felső és alsó oldal",
+   "targets": [],
+   "do": [
+    "Ellenőrizd a termékazonosító kódot: a jelzett helyen kell szerepelnie (157995B-01L).",
+    "Ragassz sorozatszám címkét a jelzett helyre a felső oldalon.",
+    "Ragaszd a másik sorozatszám címkét a jelzett helyre az alsó oldalon."
+   ]
+  },
+  {
+   "id": "bu",
+   "op": "15 BU Prep",
+   "title": "Záródoboz felcímkézése",
+   "cat": "assembly",
+   "side": "Felső oldal",
+   "targets": [],
+   "do": [
+    "Ragaszd az ovális címkét (#4) a záródoboz (#2) tetejére, a jelzett pozícióba.",
+    "Ragaszd a sorkapocs-címkéket (#3) a záródoboz mindkét oldalára, a jelzett helyre, pontosan középre."
+   ],
+   "note": "A két oldalsó címke nem cserélhető fel, mert más a feliratuk: P0D0 a J1 felőli, P1D0 a J2 felőli oldalra kerül.",
+   "parts": [
+    [
+     "2",
+     "197579A-01",
+     1,
+     "ENCLOSURE,USB-310X"
+    ],
+    [
+     "3",
+     "158648B-01",
+     1,
+     "LABEL,TERMINAL STRIP,USB-DIO32HS"
+    ],
+    [
+     "4",
+     "158649A-01",
+     1,
+     "OVERLAY, OVAL, USB-DIO32HS"
+    ]
+   ]
+  },
+  {
+   "id": "depanel",
+   "op": "80 Pre-Wave",
+   "title": "Kártyák szétválasztása",
+   "cat": "assembly",
+   "side": "Felső oldal",
+   "targets": [],
+   "do": [
+    "Válaszd szét a kártyákat egymástól a körkéses panelvágóval."
+   ],
+   "tools": [
+    [
+     "Körkéses panelvágó",
+     "Maestro 2M"
+    ]
+   ]
+  },
+  {
+   "id": "tape",
+   "op": "80 Pre-Wave",
+   "title": "Kapton szalag felragasztása",
+   "cat": "assembly",
+   "side": "Alsó oldal",
+   "targets": [],
+   "do": [
+    "Ragassz kapton szalagot a W7 furatsorra.",
+    "Ragassz kapton szalagot a W8 furatsorra.",
+    "Ragassz kapton szalagot a W2 furataira."
+   ],
+   "note": "A szalag az üresen maradó furatokat védi a hullámforrasztás alatt."
+  },
+  {
+   "id": "place1",
+   "op": "80 Pre-Wave",
+   "title": "Sorkapcsok beültetése",
+   "cat": "assembly",
+   "side": "Felső oldal",
+   "targets": [
+    "J1",
+    "J2",
+    "J3",
+    "J4",
+    "J5",
+    "J6",
+    "J7",
+    "J8",
+    "J9",
+    "J10"
+   ],
+   "do": [
+    "Ültesd be a 4 pólusú sorkapcsokat a J1 és a J2 helyre.",
+    "Ültesd be a 6 pólusú sorkapcsokat a J3–J10 helyre.",
+    "Ellenőrizd, hogy a vezetékbekötési oldal mindenhol a kártya széle felé néz."
+   ],
+   "parts": [
+    [
+     "J1, J2",
+     "765168-01",
+     2,
+     "CONN,4 POLE,3.5MM HORIZONTAL TERMINAL BLOCK,H=.335IN"
+    ],
+    [
+     "J3–J10",
+     "762554-01",
+     8,
+     "CONN, 6 POLE, 3.5MM HORIZONTAL TERMINAL BLOCK"
+    ]
+   ]
+  },
+  {
+   "id": "place2",
+   "op": "80 Pre-Wave",
+   "title": "USB, LED és tüskesorok beültetése",
+   "cat": "assembly",
+   "side": "Felső oldal",
+   "targets": [
+    "J11",
+    "DS1",
+    "W4",
+    "W3",
+    "W5",
+    "W6"
+   ],
+   "do": [
+    "Ültesd be az USB-csatlakozót a J11 helyre.",
+    "Ültesd be a kettős LED-et a DS1 helyre.",
+    "Ültesd be a tüskesorokat a W3, W4, W5 és W6 helyre."
+   ],
+   "parts": [
+    [
+     "DS1",
+     "735240-01",
+     1,
+     "LED,TH,DUAL,VERTICAL,GREEN/GREEN, RIGHT ANGLE,DOME LENS,H=.38IN"
+    ],
+    [
+     "J11",
+     "762973-01",
+     1,
+     "CONN,USB,B-SERIES,RT ANGLE,HIGH RETENTION,THRU HOLE,H=.433IN"
+    ],
+    [
+     "W3–W6",
+     "760013-03",
+     4,
+     "CONN,HDR,1X3,.1CT,.230H,30UGOLD/200UTIN"
+    ]
+   ]
+  },
+  {
+   "id": "wave",
+   "op": "85 Hullám",
+   "title": "Hullámforrasztás",
+   "cat": "check",
+   "side": "Felső oldal",
+   "targets": [
+    "J1",
+    "J2",
+    "J3",
+    "J4",
+    "J5",
+    "J6",
+    "J7",
+    "J8",
+    "J9",
+    "J10",
+    "J11",
+    "DS1",
+    "W4",
+    "W3",
+    "W5",
+    "W6"
+   ],
+   "do": [
+    "Tedd a kártyát a forraszkeretbe.",
+    "Tedd fel a leszorítót a J1–J10 sorkapcsokra.",
+    "Tedd fel a leszorítót a W3, W4, W5 és W6 tüskesorokra.",
+    "Töltsd be a panelt a jelölt irányban: az USB-csatlakozó felőli él megy elöl."
+   ],
+   "note": "A kapton szalag a forrasztás alatt a W7, a W8 és a W2 helyen marad.",
+   "tools": [
+    [
+     "Forraszkeret",
+     "169255A-01"
+    ],
+    [
+     "Leszorító (J1–J10)",
+     "165093A-01"
+    ],
+    [
+     "Leszorító (W3–W6)",
+     "168838A-01"
+    ]
+   ]
+  },
+  {
+   "id": "fa",
+   "op": "100 FA",
+   "title": "Forrasztás ellenőrzése, jumperek",
+   "cat": "assembly",
+   "side": "Felső és alsó oldal",
+   "targets": [
+    "J1",
+    "J2",
+    "J3",
+    "J4",
+    "J5",
+    "J6",
+    "J7",
+    "J8",
+    "J9",
+    "J10",
+    "J11",
+    "DS1",
+    "W4",
+    "W3",
+    "W5",
+    "W6"
+   ],
+   "do": [
+    "Ellenőrizd a forrasztásokat.",
+    "Távolítsd el a kapton szalagokat.",
+    "Helyezd a jumpereket a W3–W6 csatlakozókra."
+   ],
+   "note": "A lap szövege a 762621-01, a táblázata a 775388-01 cikkszámot adja a jumperre. A lap rajzán a jumper a PULL UP oldalon van, a 150-es lap viszont PULL DN állást ír elő: a modell ezt mutatja.",
+   "parts": [
+    [
+     "W3–W6",
+     "775388-01",
+     4,
+     "CONN, JUMPER, MINI SHUNT, OPEN TOP, 2.54MM, .236IN (6.00MM) HEIGHT"
+    ]
+   ]
+  },
+  {
+   "id": "jumper",
+   "op": "150 FA",
+   "title": "Jumperek állásának ellenőrzése",
+   "cat": "quality",
+   "side": "Felső oldal",
+   "targets": [
+    "W4",
+    "W3",
+    "W5",
+    "W6"
+   ],
+   "do": [
+    "Ellenőrizd, hogy a jumperek a jelzett pozíciókban vannak-e (PULL DN)."
+   ]
+  },
+  {
+   "id": "box",
+   "op": "150 FA",
+   "title": "Dobozolás",
+   "cat": "quality",
+   "side": "Alsó oldal",
+   "targets": [
+    "CSAVAR1",
+    "CSAVAR2",
+    "CSAVAR3",
+    "CSAVAR4"
+   ],
+   "do": [
+    "Nyomtass ID címkét (#9), és ragaszd a zárófedél közepére, a jelzett helyre.",
+    "Helyezd a kártyát a záródoboz (#2) felső részébe.",
+    "Tedd fel a záródoboz alsó részét.",
+    "Rögzítsd a modult a 4 csavarral (#6), 5,0 in-lb nyomatékkal."
+   ],
+   "parts": [
+    [
+     "2",
+     "197579A-01",
+     1,
+     "ENCLOSURE,USB-310X"
+    ],
+    [
+     "6",
+     "746482-01",
+     4,
+     "SCREW, TYPE B, PHILLIPS, PAN HEAD, SS, #4 X 3/4''"
+    ],
+    [
+     "9",
+     "L00284B-01",
+     1,
+     "LABEL, PROD, 1.125 X 0.75, MCC, UKCA"
+    ]
+   ],
+   "tools": [
+    [
+     "Csavarozási nyomaték",
+     "5,0 in-lb"
+    ]
+   ]
+  },
+  {
+   "id": "feet",
+   "op": "150 FA",
+   "title": "Talpak felragasztása",
+   "cat": "assembly",
+   "side": "Alsó oldal",
+   "targets": [
+    "TALP1",
+    "TALP2",
+    "TALP3",
+    "TALP4"
+   ],
+   "do": [
+    "Ragaszd fel a 4 talpat (#5) a doboz sarkaira."
+   ],
+   "parts": [
+    [
+     "5",
+     "746466-01",
+     4,
+     "BUMPER, SELF-ADHESIVE, 1/2 IN TAPERED, BLACK"
+    ]
+   ]
+  },
+  {
+   "id": "final",
+   "op": "200 Final Inspection",
+   "title": "Végső ellenőrzés",
+   "cat": "check",
+   "side": "Felső és alsó oldal",
+   "targets": [],
+   "do": [
+    "Ellenőrizd, hogy az ID címke a helyén van.",
+    "Ellenőrizd a P0D0 és a P1D0 oldalcímkét és az ovális címkét.",
+    "Ellenőrizd a 4 csavart és a 4 talpat."
+   ]
+  }
+ ]
+}

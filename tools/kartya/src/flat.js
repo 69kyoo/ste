@@ -80,7 +80,7 @@ export function createFlat({ products, loadMap, onClose, onStep, has3d }) {
     if (now) { Object.assign(cam, to); apply(); } else move(to);
   }
   function fit(now) {
-    const w = map.w + (map.left || 0) * 2 + 4, h = (map.h + map.rail * 2) * (view === 'both' ? 2 : 1) + (view === 'both' ? GAP : 0) + 2;
+    const w = Math.max(map.w + (map.left || 0) * 2, map.case ? map.case.l + 2 : 0) + 4, h = (map.h + map.rail * 2) * (view === 'both' ? 2 : 1) + (view === 'both' ? GAP : 0) + 2;
     frame({ x: -w / 2, y: -h / 2, w, h }, { now });
   }
   function zoom(f, px, py) {
@@ -114,6 +114,8 @@ export function createFlat({ products, loadMap, onClose, onStep, has3d }) {
       g.classList.toggle('ghost', Boolean(q.from) && stage(q.from) > step);
     });
     svg.querySelectorAll('.b-label').forEach((g) => g.classList.toggle('ghost', stage(g.dataset.from) > step));
+    svg.querySelectorAll('[data-in]').forEach((g) => g.classList.toggle('away', !g.dataset.in.split(' ').includes(s.id)));
+    svg.classList.toggle('case-only', Boolean(map.case) && s.id === 'bu');
     const ring = (ref, side, cls, tag) => {
       const r = area(ref, side), pad = 0.8;
       kids.push(node('rect', { class: `o-ring ${cls}`, x: r.x - pad, y: r.y - pad, width: r.w + 2 * pad, height: r.h + 2 * pad, rx: 0.8, 'data-ref': ref }));

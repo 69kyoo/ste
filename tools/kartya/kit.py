@@ -479,7 +479,9 @@ def rect(x0, y0, x1, y1):
 
 slab("PCB", LAYOUT.get("outline") or rect(-W / 2, -H / 2, W / 2, H / 2))
 rails = [slab("Rail_A", LAYOUT.get("rail_a") or rect(X0, H / 2 + 0.15, W / 2, PH / 2)),
-         slab("Rail_B", rect(X0, -PH / 2, W / 2, -H / 2 - 0.15))]
+         slab("Rail_B", rect(X0, -PH / 2, W / 2, -H / 2 - 0.15))] if RAIL else []
+# a panel without rails: the bare neighbours are the same card
+neighbours = [slab(f"Next_{n}", LAYOUT["outline"], (0, s * (H + 0.4), 0)) for n, s in (("A", 1), ("B", -1))] if LAYOUT.get("panel") else []
 if LAYOUT.get("side_strip"):
     rails.append(slab("Rail_C", LAYOUT["side_strip"]))
 drill = LAYOUT.get("drill", []) + [[x, y, 2 * r2] for x, y, _, r2 in LAYOUT.get("plated", [])]
@@ -841,7 +843,7 @@ def chip(m, x, y, w, h, body):
             m.box(x, y + s * h * 0.4, 0, w, h * 0.2, t * 1.06, "tin")
 
 
-MAKERS = {"ic": ic, "rnet": rnet, "rcoil": rcoil, "xfmr": xfmr, "osc": osc, "diode": diode, "cer": big("ceramic"), "res": big("resistor"),
+MAKERS = {"ic": ic, "rnet": rnet, "rcoil": rcoil, "xfmr": xfmr, "osc": osc, "diode": diode, "cer": big("ceramic"), "bead": big("ferrite"), "res": big("resistor"),
           "choke": choke, "fuse": fuse, "batt": batt, "grid": grid, "lamp": lamp, "tant": tant, "so": so, "qfn": qfn, "block": block, "header": header, "coax": coax, "tact": tact, "xtal": xtal,
           "ferrite": ferrite, "signal": signal, "bga": bga, "qfp": qfp, "coil": coil, "cap": cap, "led": sled}
 for part in LAYOUT["parts"]:

@@ -1,7 +1,8 @@
 # /kartya – 3D munkautasítás-galaxis
 
 A `kartya/` mappa innen épül. A Blender-modell és az animáció forrása a `build_card.py` (függőleges csatlakozós
-kártya) és a `build_tht.py` (derékszögű, furatszerelt csatlakozós kártya); a közös részük a `kit.py`. A néző forrása a `src/`.
+kártya) és a `build_tht.py` (derékszögű, furatszerelt csatlakozós kártya); a közös részük a `kit.py`. A sorkapcsos, hullámforrasztott,
+dobozba szerelt kártya alkatrészei és jelenetei a `cased.py`-ban vannak; a `layout.json` `case` mezője kapcsolja be. A néző forrása a `src/`.
 
 ```bash
 pip install bpy pillow && npm ci
