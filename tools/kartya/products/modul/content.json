@@ -1,0 +1,189 @@
+{
+ "name": "141055A-01L",
+ "code": "141055A-01L",
+ "summary": "CCA,NI 9202, 16 CH, 24 BIT FILTERED AI, 37-PIN DSUB. Egy panelen 4 kártya van, a modell egyet mutat.",
+ "parts": {
+  "J1": {
+   "name": "37 pólusú D-sub csatlakozó",
+   "info": "762432-01 · CONN,DSUB,37PIN,RTANG,PLUG W/ BOARD LOCS,METAL SHELL,H=.492IN"
+  },
+  "J2": {
+   "name": "15 pólusú D-sub csatlakozó",
+   "info": "762202-01 · CONN,RCPT,DSUB,15PIN,HD22,RTANG,COMPACTFOOTPRINT,CRIO,H=0.50IN"
+  },
+  "U27": {
+   "name": "Oszcillátor",
+   "info": "Ügyelj az orientációjára! Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "RP*": {
+   "name": "Ellenálláshálózat",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "CR*": {
+   "name": "Dióda",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "C*": {
+   "name": "Kondenzátor",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "L*": {
+   "name": "Tekercs vagy ferrit",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "U*": {
+   "name": "Integrált áramkör",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "Q*": {
+   "name": "Tranzisztor",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "T*": {
+   "name": "Transzformátor",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  },
+  "R*": {
+   "name": "Ellenállás",
+   "info": "Helye és mérete a rajzról való. A típusát a munkautasítás nem adja meg."
+  }
+ },
+ "steps": [
+  {
+   "id": "label",
+   "op": "15",
+   "title": "Címkézés",
+   "cat": "quality",
+   "side": "Felső és alsó oldal",
+   "targets": [],
+   "do": [
+    "Nyomtass 2 darab 2D címkét és ragaszd fel a jelzett helyekre a jelzett irányban!"
+   ],
+   "note": "Távolítsd el a PCB-n található bármilyen gyártói jelölést alkoholos törlőkendővel! A kép csak egy példa, másfajta jelölések is előfordulhatnak a PCB-ken."
+  },
+  {
+   "id": "aa",
+   "op": "43",
+   "title": "AA",
+   "cat": "polarity",
+   "side": "Alsó oldal",
+   "targets": [
+    "U27"
+   ],
+   "do": [
+    "A terméket kapton szalaggal rögzíteni szükséges a keretbe!",
+    "Ügyelj az #U27 alkatrész orientációjára!"
+   ],
+   "tools": [
+    [
+     "SMT fixture",
+     "163181A-01"
+    ],
+    [
+     "Rögzítés",
+     "kapton szalag"
+    ]
+   ]
+  },
+  {
+   "id": "place",
+   "op": "90",
+   "title": "Beültetés",
+   "cat": "assembly",
+   "side": "Felső oldal",
+   "targets": [
+    "J1",
+    "J2"
+   ],
+   "do": [
+    "Ültesd be a jelzett alkatrészeket!"
+   ],
+   "parts": [
+    [
+     "J1",
+     "762432-01",
+     1,
+     "CONN,DSUB,37PIN,RTANG,PLUG W/ BOARD LOCS,METAL SHELL,H=.492IN"
+    ],
+    [
+     "J2",
+     "762202-01",
+     1,
+     "CONN,RCPT,DSUB,15PIN,HD22,RTANG,COMPACTFOOTPRINT,CRIO,H=0.50IN"
+    ]
+   ]
+  },
+  {
+   "id": "solder",
+   "op": "91",
+   "title": "Szelektív forrasztás",
+   "cat": "check",
+   "side": "Alsó oldal",
+   "targets": [
+    "J1",
+    "J2"
+   ],
+   "do": [
+    "Szelektív forraszkeret azonosító: 168542A-03",
+    "Merevítő azonosító: 165799A-01"
+   ],
+   "tools": [
+    [
+     "Forraszkeret",
+     "168542A-03"
+    ],
+    [
+     "Merevítő",
+     "165799A-01"
+    ]
+   ]
+  },
+  {
+   "id": "depanel",
+   "op": "95",
+   "title": "Post-Wave",
+   "cat": "assembly",
+   "side": "Felső és alsó oldal",
+   "targets": [],
+   "do": [
+    "Végezd el a Post-Waves műveleteket a kártyákon!",
+    "Válaszd szét a kártyákat egymástól!",
+    "Használd a MAESTRO 2M körkéses panelvágót a panelszélek eltávolításához!"
+   ],
+   "tools": [
+    [
+     "Panelvágó",
+     "MAESTRO 2M"
+    ]
+   ]
+  },
+  {
+   "id": "touch",
+   "op": "96",
+   "title": "Touch-up",
+   "cat": "check",
+   "side": "Felső és alsó oldal",
+   "targets": [
+    "J1",
+    "J2"
+   ],
+   "do": [
+    "Végezd el a Touch-up műveleteket a kártyákon!"
+   ]
+  },
+  {
+   "id": "middle",
+   "op": "103",
+   "title": "Middle Inspection",
+   "cat": "check",
+   "side": "Felső és alsó oldal",
+   "targets": [
+    "J1",
+    "J2"
+   ],
+   "do": [
+    "Végezd el az ellenőrző műveleteket a kártyákon!"
+   ]
+  }
+ ]
+}
