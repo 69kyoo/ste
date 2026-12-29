@@ -92,11 +92,12 @@ for (const path of paths) {
       const last = page.locator('.reveal').last();
       await expect(last).toHaveCSS('opacity', '0');
       await page.evaluate(async () => {
-        for (let y = 0; y <= document.body.scrollHeight; y += 300) {
+        const end = document.querySelector('.site-footer').getBoundingClientRect().bottom + scrollY;
+        for (let y = 0; y <= end; y += 300) {
           window.scrollTo(0, y);
           await new Promise(r => setTimeout(r, 40));
         }
-        window.scrollTo(0, document.body.scrollHeight);
+        window.scrollTo(0, end - innerHeight);
       });
       await page.waitForTimeout(1000);
       for (const el of await page.locator('.reveal').all()) await expect(el).toHaveCSS('opacity', '1');

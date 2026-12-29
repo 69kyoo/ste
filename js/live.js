@@ -364,14 +364,15 @@
   window.addEventListener('scroll', function () { dirty = true; }, { passive: true });
   window.addEventListener('resize', function () { dirty = true; half = 0; });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { half = 0; });
-  var lastT = 0;
+  var lastT = 0, foot = document.querySelector('.site-footer');
   function frame(t) {
     requestAnimationFrame(frame);
     if (!on()) return;
     try {
       /* read */
       var sy = window.scrollY;
-      var max = document.documentElement.scrollHeight - vh;
+      /* the journey after the footer (js/zoom.js) has no end: progress stops at the footer */
+      var max = (foot ? foot.offsetTop + foot.offsetHeight : document.documentElement.scrollHeight) - vh;
       var geo = dirty;
       dirty = false;
       var mRects = geo ? medias.map(function (m) { return m.getBoundingClientRect(); }) : null;
@@ -389,7 +390,7 @@
         lx += (tx - lx) * ease; ly += (ty - ly) * ease;
         light.style.transform = 'translate3d(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px,0)';
       }
-      if (t - lastBg >= 32) { lastBg = t; drawBg(t, sy); } /* ~30 fps is plenty for a slow drift */
+      if (t - lastBg >= 32 && !root.classList.contains('in-space')) { lastBg = t; drawBg(t, sy); } /* ~30 fps is plenty for a slow drift */
       if (trackOn && half) {
         mx -= (0.55 + Math.min(Math.abs(vel), 60) * 0.35) * step;
         if (mx <= -half) mx += half;
