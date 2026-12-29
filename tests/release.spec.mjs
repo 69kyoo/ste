@@ -61,7 +61,7 @@ test('old files are gone', async ({ request }) => {
 });
 
 test('@external project links are live', async ({ request }) => {
-  for (const u of ['https://8bit.richardatkari.hu/', 'https://game.richardatkari.hu/']) {
+  for (const u of ['https://8bit.richardatkari.hu/', 'https://game.richardatkari.hu/', 'https://vendordeb.hu/', 'https://ps2.vendordeb.hu/']) {
     expect((await request.get(u)).status(), u).toBe(200);
   }
 });

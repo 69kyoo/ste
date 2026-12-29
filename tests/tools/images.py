@@ -1,5 +1,5 @@
 """One-off image conversion (Pillow with AVIF + WebP).
-usage: python tests/tools/images.py <dir with 8bit.png and udvar.png>
+usage: python tests/tools/images.py <dir with 8bit.png, udvar.png, vendordeb.png and afterhours.png>
 Portraits keep their natural colour and alpha.
 """
 import sys
@@ -28,7 +28,7 @@ portrait("avatar.png", "portrait", "png")
 portrait("richardatkari2.png", "portrait-front", "png")
 
 shots = Path(sys.argv[1])
-for name in ("8bit", "udvar"):
+for name in ("8bit", "udvar", "vendordeb", "afterhours"):
     im = Image.open(shots / f"{name}.png").convert("RGB")
     for w in (640, 1200):
         r = resized(im, w)
