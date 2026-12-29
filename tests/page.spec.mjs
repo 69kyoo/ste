@@ -34,9 +34,11 @@ for (const p of pages) {
       await expect(page.locator('h1')).toHaveCount(1);
       for (const id of ['top', 'work', 'about', 'skills', 'contact']) await expect(page.locator('#' + id)).toHaveCount(1);
       await expect(page).toHaveTitle(/Richard Atkari.*Junior Front-End Developer & UI Designer/);
-      await expect(page.locator('.project')).toHaveCount(2);
+      await expect(page.locator('.project')).toHaveCount(4);
       await expect(page.locator('.project-link').nth(0)).toHaveAttribute('href', 'https://8bit.richardatkari.hu/');
       await expect(page.locator('.project-link').nth(1)).toHaveAttribute('href', 'https://game.richardatkari.hu/');
+      await expect(page.locator('.project-link').nth(2)).toHaveAttribute('href', 'https://vendordeb.hu/');
+      await expect(page.locator('.project-link').nth(3)).toHaveAttribute('href', 'https://ps2.vendordeb.hu/');
       for (const a of await page.locator('.project-link').all()) {
         await expect(a).toHaveAttribute('target', '_blank');
         await expect(a).toHaveAttribute('rel', /noopener/);

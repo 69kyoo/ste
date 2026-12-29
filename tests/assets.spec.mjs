@@ -5,7 +5,7 @@ const files = ['/favicon.svg', '/assets/og/og-hu.jpg', '/assets/og/og-en.jpg',
   '/assets/img/portrait-800.avif', '/assets/img/portrait-800.webp',
   '/assets/img/portrait-front-480.avif', '/assets/img/portrait-front-480.webp', '/assets/img/portrait-front-480.png',
   '/assets/img/portrait-front-800.avif', '/assets/img/portrait-front-800.webp',
-  ...['8bit', 'udvar'].flatMap(n => [640, 1200].flatMap(w => ['avif', 'webp', 'jpg'].map(e => `/assets/img/${n}-${w}.${e}`)))];
+  ...['8bit', 'udvar', 'vendordeb', 'afterhours'].flatMap(n => [640, 1200].flatMap(w => ['avif', 'webp', 'jpg'].map(e => `/assets/img/${n}-${w}.${e}`)))];
 
 test('every asset is served', async ({ request }) => {
   for (const f of files) expect((await request.get(f)).status(), f).toBe(200);
@@ -13,7 +13,7 @@ test('every asset is served', async ({ request }) => {
 
 test('image budget', async ({ request }) => {
   const small = files.filter(f => /-(480|640)\.avif$/.test(f));
-  expect(small.length).toBe(4);
+  expect(small.length).toBe(6);
   for (const f of small) {
     const res = await request.get(f);
     expect(res.status(), f).toBe(200);
