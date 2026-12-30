@@ -935,7 +935,7 @@ h1 i { display: inline-block; }
 .no-js .motion-toggle { display: none; }
 @media (prefers-reduced-motion: reduce) { .motion-toggle { display: none; } }
 
-.lv-progress, .lv-bg, .lv-light, .lv-sweep, .lv-num, .boot-screen, .zoom { display: none; }
+.lv-progress, .lv-bg, .lv-light, .lv-sweep, .lv-num, .boot-screen, .zoom, .inner, .inner-ember { display: none; }
 .px-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 /* 8-bit mode (easter egg) */
@@ -1136,9 +1136,26 @@ h1 i { display: inline-block; }
   .zoom-back { flex: none; background: rgba(12, 12, 13, .7); }
   /* a link followed from deep space must not fly back through every scene */
   .zoom-jump { scroll-behavior: auto; }
+
+  /* the way in at the top of the page (js/inner.js): --pull stretches the page,
+     --p lights up the full stop of the title */
+  .fx .inner-pull { transform-origin: 50% 0; transform: scaleY(calc(1 + var(--pull, 0) * .035)); }
+  .fx .inner-ember {
+    --p: 0; display: block; position: absolute; z-index: 3; left: 0; top: 0; width: 220px; height: 220px; margin: -110px 0 0 -110px;
+    pointer-events: none; border-radius: 50%; opacity: min(1, var(--p) * 2.2); transform: scale(calc(.25 + var(--p) * 1.1));
+    background: radial-gradient(circle, #fff3e2 0, rgba(255, 206, 160, .95) 3%, rgba(240, 160, 106, .55) 9%, rgba(240, 160, 106, .2) 28%, rgba(240, 160, 106, 0) 66%);
+    mix-blend-mode: screen;
+  }
+  .fx .inner { display: block; position: fixed; inset: 0; z-index: 95; touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none; animation: inner-in .3s ease-out both; }
+  .inner-stage { position: absolute; inset: 0; overflow: hidden; }
+  .inner .zoom-ui { transition: opacity .5s; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
+  .inner-stage[data-scene="page"] .zoom-ui { opacity: 0; }
+  .inner-stage[data-scene="page"] .zoom-ui:focus-within:has(:focus-visible) { opacity: 1; }
+  .fx .inner-out { opacity: 0; pointer-events: none; transition: opacity .3s; animation: none; }
+  @keyframes inner-in { from { opacity: 0; } }
 }
 
 @media print {
-  .marquee, .motion-toggle, .lv-progress, .lv-bg, .lv-light, .lv-sweep, .lv-num, .boot-screen, .px-toast, .zoom { display: none !important; }
+  .marquee, .motion-toggle, .lv-progress, .lv-bg, .lv-light, .lv-sweep, .lv-num, .boot-screen, .px-toast, .zoom, .inner, .inner-ember { display: none !important; }
   html.boot::before { display: none; }
 }

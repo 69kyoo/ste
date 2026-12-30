@@ -1,4 +1,5 @@
-/* The engine of the endless zoom-out (js/zoom.js starts it near the footer).
+/* The engine of the endless zoom-out (js/zoom.js starts it near the footer)
+   and of the hidden way in at the top (js/inner.js).
    Raw WebGL2: a flight from the monitor in a rendered room, through the window
    and up over Debrecen; then Earth, the Solar System, the Milky Way, the cosmic
    web and the multiverse, whose light is one pixel of this very page.
@@ -150,7 +151,60 @@
       'c+=textureLod(b,u,0.).rgb*bl*fx;c*=mix(1.,1.-1.05*r2,fx);c=1.-exp(-max(c,0.));float g=fract(sin(dot(gl_FragCoord.xy+fract(t)*91.,vec2(12.9898,78.233)))*43758.5453);c+=(g-.5)*(.022*fx+.004);o=vec4(c,1.);}']
   };
 
-  window.raCosmos = function (canvas) {
+  /* ---- The way in: scrolling up from the top of the page (js/inner.js) ------- */
+  /* Invented lines for the rain of code. Nothing here is, or may be, taken from
+     the site itself: tests/inner.spec.mjs compares them with every file. */
+  var CODE = [
+    'const secret = "nice try";', 'while (curious) { fall(deeper); }', 'if (you.canReadThis) you.fall(tooSlowly);',
+    'universe.on("bang", () => time.start());', 'let coffee = Infinity; // still not enough', 'return reality.map(dream => dream.come(true));',
+    'await sleep(8 * HOURS); // TODO: never', 'function gravity(you) { return down; }', '// itt nincs semmi latnivalo xd',
+    'try { understand(everything); } catch { smile(); }', 'const pi = 3.14159265358979; // eleg lesz', 'for (const star of sky) star.twinkle();',
+    'if (rabbitHole.depth > 9000) wave("hello");', 'git commit -m "it works, do not ask why"', 'let there = "light";',
+    'export default wonder;', 'photons.forEach(p => p.hit(yourEyes));', 'const answer = 42;',
+    'switch (mood) { case "night": ship(it); }', 'debug(life, { verbose: false });', 'new Universe({ seed: "you" }).run();',
+    'assert(cat.isAlive() !== cat.isAlive());', 'mind.blow({ radius: "all of it" });', '/* a forraskod masik kastelyban van */',
+    'electron.where(); // probably', 'delete doubts[0];', 'import { magic } from "elsewhere";', 'do { zoom(in_); } while (true);',
+    'const up = -down; // relativity', 'space.time.fold(here, now);', 'print("hello, tiny world")', 'sudo make me smaller'
+  ];
+  var INNER = {
+    /* lines of text in space; near the end their letters turn into bits */
+    lines: ['layout(location=0) in vec4 a;layout(location=1) in vec4 b;out vec2 uv;flat out vec3 k;uniform vec2 asp;uniform float go,roll;' +
+      'void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);float z=mod(a.z-go,26.);vec3 w;vec2 e=(q-.5)*vec2(b.y,b.y/28.);if(b.z<.5)w=vec3(a.xy+e,-z);else w=vec3(a.x,a.y+e.y,-z+e.x*(a.x<0.?-1.:1.));' +
+      'float c=cos(roll),s=sin(roll);w.xy=mat2(c,s,-s,c)*w.xy;uv=vec2(q.x,(b.x+1.-q.y)/32.);k=vec3(smoothstep(.5,1.8,z)*exp(-z*.13)*smoothstep(26.,20.,z),b.w,b.x);gl_Position=w.z<-.05?vec4(w.x/(' + T + '*asp.x),w.y/(' + T + '*asp.y),0.,-w.z):vec4(2.,2.,2.,1.);}',
+      'in vec2 uv;flat in vec3 k;out vec4 o;uniform sampler2D txt;uniform float a,t,bits;float h(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}' +
+      'void main(){float c=floor(uv.x*56.);float f=step(h(vec2(c,k.z+k.y*9.)),bits*1.02);vec2 u=vec2(uv.x*.5+.5*f,uv.y);vec4 s=texture(txt,u);float fl=f>0.?.35+.9*step(.5,h(vec2(c+k.y*40.,floor(t*7.+k.y*9.)))):1.;vec3 q=s.rgb*fl*(1.+bits);float hot=smoothstep(.02,0.,abs(fract(k.y+t*.13)-uv.x));o=vec4((q*1.5+q*hot*4.)*k.x*a,0.);}'],
+    /* metal layers of a chip, each three times finer than the one above it */
+    chip: [FULL, NOISE + 'in vec2 p;out vec4 o;uniform mat3 rc;uniform vec3 pos;uniform float a,t,pw,k0,city;' +
+      'void main(){vec3 rd=rc*normalize(vec3(p*' + T + ',-1.));vec3 L=vec3(0.);float tr=1.;if(rd.z<-.02){for(float i=0.;i<7.;i++){float k=k0+i,h=pow(3.,-k),P=h*.62;if(h>pos.z*1.02)continue;float near=smoothstep(.02,.45,(pos.z-h)/pos.z);bool ax=mod(k,2.)>.5;' +
+      'for(float j=0.;j<3.;j++){float z=h*(1.-.09*j),d=(z-pos.z)/rd.z;vec2 g=pos.xy+rd.xy*d;if(ax)g=g.yx;float u=g.x/P,id=floor(u),x=abs(fract(u)-.5);float v=g.y/P*.21+h1(vec2(id,k))*9.;float cell=floor(v),r=h1(vec2(id*1.7+k*13.,cell));float w=d*pw/P/max(-rd.z,.25);' +
+      'float W=.17+.13*h1(vec2(id,k+3.));float on=step(.26,r);float en=min(fract(v),1.-fract(v))/.21;float m=smoothstep(W+w,W-w,x)*on*smoothstep(0.,w+.02,en-.12);float pad=smoothstep(.36+w,.36-w,max(x,abs(en-.4)))*on*step(.8,h1(vec2(cell,id+k)));m=max(m,pad);' +
+      'float avg=smoothstep(.25,.9,w);m=mix(m,.33,avg);float edge=smoothstep(.10,.0,W-x)*(1.-avg);vec3 c=ax?vec3(.95,.52,.27):vec3(.42,.52,.72);c=mix(c,vec3(1.,.74,.42),pad*.8);float sh=j<.5?.13+.55*edge+.10*n3(vec3(g/P*2.,k)):.045;' +
+      'float ph=fract(g.y/P*.045*(r>.6?1.:-1.)-t*(.10+.25*r)+r*7.);float pu=exp(-ph*26.)*step(.45,h1(vec2(id,k*5.)));vec3 e=(r>.5?vec3(1.,.55,.2):vec3(.55,.75,1.))*pu*3.2*(j<.5?1.:.4);e+=vec3(1.,.6,.25)*step(.86,h1(vec2(cell*3.+floor(en*3.),id)))*city*.9;e=mix(e,vec3(1.,.58,.26)*(.10+.12*city),avg);' +
+      'float fog=exp(-(d/pos.z-1.)*.55);m*=near;L+=tr*m*(c*sh+e)*fog*pow(.88,i);tr*=1.-m*.96;if(tr<.02)break;}if(tr<.02)break;}L+=tr*vec3(.10,.045,.02);}else L=vec3(.01);o=vec4(L*1.35,1.)*a;}'],
+    /* atoms and the bonds between them, as shaded discs and strips with depth */
+    atom: ['layout(location=0) in vec4 a;layout(location=1) in vec4 b;out vec2 q;flat out vec4 S;flat out vec3 K;out vec3 V;uniform mat3 rc;uniform vec3 pos;uniform vec2 asp;uniform float bond,t;' +
+      'vec3 jig(vec3 w){return w+.016*sin(t*vec3(5.1,6.3,4.7)+w.zxy*17.);}void main(){q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vec3 w=(jig(a.xyz)-pos)*rc;float keep=dot(a.xyz,a.xyz)<.001?1.:0.;float sm=max(keep,smoothstep(.35,1.3,length(w)));K=vec3(keep,length(w),a.w);' +
+      'if(bond<.5){float R=.235*sm;S=vec4(w,R);V=w+vec3(q*R*1.25,0.);}else{vec3 e=(jig(b.xyz)-pos)*rc;vec3 c=(w+e)*.5;float s2=smoothstep(.35,1.3,length(c));float R=.055*s2;vec3 y=normalize(cross(e-w,c));S=vec4(y,R);V=mix(w,e,q.x*.5+.5)+y*q.y*R;}' +
+      'gl_Position=V.z<-.02?vec4(V.x/(' + T + '*asp.x),V.y/(' + T + '*asp.y),0.,-V.z):vec4(2.,2.,2.,1.);if(sm<.01)gl_Position=vec4(2.,2.,2.,1.);}',
+      'in vec2 q;flat in vec4 S;flat in vec3 K;in vec3 V;out vec4 o;uniform float bond,a,t,glow;void main(){vec3 n;float z=V.z;if(bond<.5){vec3 rd=normalize(V);float b=dot(S.xyz,rd);float d2=dot(S.xyz,S.xyz)-b*b;if(d2>S.w*S.w)discard;vec3 h=rd*(b-sqrt(S.w*S.w-d2));n=(h-S.xyz)/S.w;z=h.z;}else{n=normalize(S.xyz*q.y+vec3(0.,0.,1.)*sqrt(max(0.,1.-q.y*q.y)));}' +
+      'vec3 l=normalize(vec3(.5,.7,.6)),v=normalize(-V);float df=max(0.,dot(n,l)),fr=pow(1.-max(0.,dot(n,v)),3.),sp=pow(max(0.,dot(n,normalize(l+v))),60.);vec3 c=bond<.5?vec3(.20,.34,.62):vec3(.30,.33,.40);c=c*(.06+.85*df)+vec3(.35,.6,1.)*fr*.55+sp*1.2;c+=vec3(1.,.45,.15)*max(0.,dot(n,-normalize(vec3(.2,.8,.1))))*.16;' +
+      'if(K.x>.5&&bond<.5)c=vec3(1.,.5,.18)*(.5+1.5*max(0.,dot(n,v)))*(1.2+.3*sin(t*3.))+sp;c*=mix(exp(-K.y*.21),1.,K.x*.6);gl_FragDepth=clamp(1.-.05/max(-z,.05),0.,1.);o=vec4(c,1.)*a;}'],
+    /* where the electrons probably are, and the nucleus in the middle */
+    orbital: [FULL, NOISE + 'in vec2 p;out vec4 o;uniform mat3 rc;uniform vec3 pos;uniform float a,t,pw;' +
+      'void main(){vec3 rd=rc*normalize(vec3(p*' + T + ',-1.));float b=-dot(pos,rd),d2=max(0.,dot(pos,pos)-b*b),R=5.;vec3 L=vec3(0.);if(d2<R*R){float h=sqrt(R*R-d2),t0=max(0.,b-h),t1=b+h,n=30.,j=h1(gl_FragCoord.xy);' +
+      'for(float i=0.;i<n;i++){float f=(i+j)/n,s=f*2.-1.;float tt=mix(t0,t1,f),dt=(t1-t0)/n;if(b>0.){float q=s*abs(s);float A=s<0.?b-t0:t1-b;tt=b+q*A;dt=2.*abs(s)*A*2./n;}vec3 q=pos+rd*tt;float r=length(q)+1e-4;float e=exp(-r*.92);' +
+      'float x1=(3.*q.z*q.z-r*r)*.55,x2=q.x*q.y*1.9,x3=(q.x*q.x-q.y*q.y)*.95,x4=q.z*1.1;float ps=(x1*cos(t*.55)+x2*sin(t*.41)+x3*cos(t*.33+1.)+x4*.5*sin(t*.7))*e;float g=ps*ps;vec3 u=q;float dots=n3(u*34.+t*.6);dots=pow(dots,5.)*7.+.28;' +
+      'vec3 c=ps>0.?vec3(1.,.46,.17):vec3(.22,.48,1.);L+=c*g*dots*dt*1.35;L+=vec3(.6,.4,.9)*exp(-r*2.6)*.10*dt;}}float dn=sqrt(d2);float D=length(pos);if(b>0.){float w=.0032;L+=vec3(1.,.72,.45)*(w*w*8./(d2+w*w*.35))*.35+vec3(1.,.8,.6)*exp(-dn/(.02*D+.004))*.8;}o=vec4(L,0.)*a;}'],
+    /* space itself, boiling at the smallest scale there is */
+    froth: [FULL, NOISE + 'in vec2 p;out vec4 o;uniform float a,t,z,pw;vec2 h2(vec2 q){return fract(sin(vec2(dot(q,vec2(127.1,311.7)),dot(q,vec2(269.5,183.3))))*43758.5453);}' +
+      'vec3 film(float d){vec3 f=sin(6.2832*d/vec3(650.,532.,450.));f*=f;return mix(vec3(dot(f,vec3(.33))),f,.75);}' +
+      'void main(){vec3 L=vec3(0.);float A=h1(vec2(3.,7.))*6.;for(float i=0.;i<5.;i++){float f=fract(z*.5+i/5.),s=exp((1.-f)*4.6)*.75;float an=i*2.1+z*.25;vec2 q=mat2(cos(an),sin(an),-sin(an),cos(an))*p*s+i*17.3;q+=.22*vec2(n3(vec3(q*1.3,t*.7+i)),n3(vec3(q*1.3+9.,t*.7+i)));vec2 c=floor(q),e=fract(q);float d1=9.,d2=9.;vec2 id=c,dv=e;' +
+      'for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),r=h2(c+g);r=.5+.42*sin(t*(1.1+r.yx)+6.2832*r);vec2 v=g+r-e;float d=dot(v,v);if(d<d1){d2=d1;d1=d;id=c+g;dv=v;}else if(d<d2)d2=d;}' +
+      'float w=sqrt(d2)-sqrt(d1);float r=sqrt(d1);float wall=exp(-w*13.)*1.1+exp(-w*60.)*1.3;float hh=h1(id+i);vec3 fi=film(260.+520.*n3(vec3(q*.9,t*.25+i))+260.*r+hh*200.);float hi=exp(-dot(dv+vec2(.16,-.2),dv+vec2(.16,-.2))*70.);float W=smoothstep(0.,.3,f)*smoothstep(1.,.62,f);L+=(fi*wall+fi*r*r*.35+hi*.8*step(.3,hh))*W*.62;}' +
+      'o=vec4(L*vec3(1.05,.86,1.1)*mix(1.25,.7,min(1.,dot(p,p)))*a,a);}']
+  };
+
+  window.raCosmos = function (canvas, opts) {
     /* without a graphics card this would stutter: such visitors keep the plain footer */
     var gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
     if (!gl || !('DecompressionStream' in window) || !window.createImageBitmap) return null;
@@ -159,8 +213,9 @@
 
     /* ---- Programs: compiled together, checked when first used ---------------- */
     var progs = {}, failed = false;
-    Object.keys(GLSL).forEach(function (k) {
-      var pr = gl.createProgram(), sh = GLSL[k].map(function (src, i) {
+    var SRC = opts && opts.inner ? Object.assign({}, GLSL, INNER) : GLSL;
+    Object.keys(SRC).forEach(function (k) {
+      var pr = gl.createProgram(), sh = SRC[k].map(function (src, i) {
         var s = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER);
         gl.shaderSource(s, HEAD + src); gl.compileShader(s); gl.attachShader(pr, s); return s;
       });
@@ -517,6 +572,94 @@
       set({ page: page, size: [W, H], at: d, c: [mix(d[0], W / 2, k), mix(d[1], H / 2, k)], s: S, view: [vw, vh], asp: asp, a: a }); full();
     }
 
+    /* ---- The way in ------------------------------------------------------------- */
+    var IN = 9.6, SWIFT = 1.5, FROM = 19.0; /* length; speed of the way home; where it joins the way out */
+    var IT = { pixel: [0, 2.05], code: [1.75, 3.85], chip: [3.45, 6.1], atom: [5.65, 7.6], orbital: [7.2, 8.8], froth: [8.35, 9.6] };
+    var ISTOPS = [[0, 'page'], [0.75, 'pixel'], [2.0, 'code'], [3.75, 'chip'], [6.0, 'atom'], [7.5, 'orbital'], [8.65, 'froth']];
+    var IPOW = [[0.3, -2], [0.9, -4], [2, -5], [3.7, -5.5], [6, -8.6], [7.4, -9.6], [8.7, -14], [9.5, -35]];
+    var inner = null;
+    function innards() {
+      var r = random(23), i, x, c = document.createElement('canvas'), g; c.width = 2048; c.height = 1024; g = c.getContext('2d');
+      g.font = '500 29px "JetBrains Mono", ui-monospace, monospace'; g.textBaseline = 'middle';
+      var KEY = /^(const|let|while|if|return|await|for|of|function|try|catch|export|default|switch|case|new|import|from|do|delete|true|sudo|git)$/;
+      CODE.forEach(function (l, row) {
+        var rest = l, at = 0, cut = l.search(/\/\/|\/\*/), y = row * 32 + 17;
+        (rest.match(/"[^"]*"?|\w+|\s+|[^\w\s"]/g) || []).forEach(function (w) {
+          g.fillStyle = cut >= 0 && at >= cut ? '#7c8896' : w[0] === '"' ? '#a8d08a' : KEY.test(w) ? '#f0a06a' : /^[\d.]+$/.test(w) ? '#e8c27a' : /^\w/.test(w) ? '#d8e2f0' : '#8fa3bd';
+          for (i = 0; i < w.length; i++) g.fillText(w[i], (at + i) * 18.2857 + 1, y);
+          at += w.length;
+        });
+        for (i = 0; i < l.length; i++) { if (l[i] === ' ') continue; g.fillStyle = r() < 0.3 ? '#f0a06a' : '#9fc0f0'; g.fillText(r() < 0.5 ? '0' : '1', 1024 + i * 18.2857 + 1, y); }
+      });
+      var txt = tex(gl.LINEAR_MIPMAP_LINEAR); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
+      var n = 330, o = new Float32Array(n * 8);
+      for (i = 0; i < n; i++) {
+        var wall = r() < 0.5, w = 4.4 + r() * 4.2;
+        x = wall ? (r() < 0.5 ? -1 : 1) * (1.5 + r() * 2.6) : (r() - 0.42) * 9;
+        var y = wall ? (r() - 0.5) * 6 : (r() < 0.5 ? -1 : 1) * (0.5 + r() * 3.8);
+        o.set([x, y, r() * 26, 0, Math.floor(r() * 32), w, wall ? 1 : 0, r()], i * 8);
+      }
+      var A = [[4, gl.FLOAT, false, 0], [4, gl.FLOAT, false, 16]];
+      /* the diamond lattice of silicon, seen along its open channels */
+      var at = [], bd = [], B = [[0, 0, 0], [0, 2, 2], [2, 0, 2], [2, 2, 0]], N = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], q = 0.5, X = 7;
+      var ez = norm([1, 1, 0]), ex = [0, 0, 1], ey = cross(ez, ex);
+      function put(v) { v = mul(v, q); return [dot(v, ex), dot(v, ey), dot(v, ez)]; }
+      for (var a = -X; a <= X; a++) for (var b = -X; b <= X; b++) for (var d = -X; d <= X; d++) B.forEach(function (e) {
+        var p = [a * 4 + e[0], b * 4 + e[1], d * 4 + e[2]], P = put(p);
+        if (Math.hypot(P[0], P[1]) > 5.6 || Math.abs(P[2]) > 11) return;
+        at.push(P[0], P[1], P[2], r(), 0, 0, 0, 0);
+        N.forEach(function (m) { var Q = put(add(p, m)); bd.push(P[0], P[1], P[2], 1, Q[0], Q[1], Q[2], 0); });
+        var Z = put(add(p, N[0])); at.push(Z[0], Z[1], Z[2], r(), 0, 0, 0, 0);
+      });
+      inner = { txt: txt, lines: buffer(o, A, 32, 1), n: n, atoms: buffer(new Float32Array(at), A, 32, 1), na: at.length / 8, bonds: buffer(new Float32Array(bd), A, 32, 1), nb: bd.length / 8 };
+    }
+    function fade(r, s, i, o) { return smooth(r[0], r[0] + i, s) * (1 - smooth(r[1] - o, r[1], s)); }
+    function dive(s) {
+      var u, a, D, c;
+      if (!inner) innards();
+      if (s < IT.pixel[1]) { /* into one lamp of one pixel: the full stop of the title */
+        u = seg(IT.pixel, s); var top_ = Math.max(W, H) * 7, S = Math.exp((u * 0.75 + u * u * 0.25) * Math.log(top_)), k = (S - 1) / (top_ - 1), k2 = 1 - Math.pow(1 - Math.min(1, k * top_ / 60), 2);
+        var d = [Math.floor(dotAt[0]) + 1 / 6, Math.floor(dotAt[1]) + 0.5];
+        use('pixel'); over();
+        set({ page: page, size: [W, H], at: d, c: [mix(d[0], W / 2, k2), mix(d[1], H / 2, k2)], s: S, view: [vw, vh], asp: asp, a: 1 - smooth(IT.pixel[1] - 0.4, IT.pixel[1], s) }); full();
+      }
+      if (s > IT.code[0] && s < IT.code[1]) {
+        u = seg(IT.code, s);
+        use('lines'); add1();
+        set({ txt: inner.txt, asp: asp, go: s * 12 + time * 0.8, roll: 0.16 * Math.sin(u * 4 - 0.6), a: fade(IT.code, s, 0.35, 0.45), t: time, bits: smooth(0.45, 0.85, u) });
+        gl.bindVertexArray(inner.lines); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, inner.n);
+      }
+      if (s > IT.chip[0] && s < IT.chip[1]) {
+        u = seg(IT.chip, s); D = 1.9 * Math.exp(-u * Math.log(2600)); var tilt = mix(1.02, 0.10, smooth(0.05, 0.95, u)), az = 0.5 + u * 1.7;
+        var pos = [Math.sin(tilt) * Math.cos(az) * D, Math.sin(tilt) * Math.sin(az) * D, Math.cos(tilt) * D];
+        use('chip'); over();
+        set({ noise: noise, rc: look(mul(pos, -1), [0, 0, 1]), pos: pos, asp: asp, a: fade(IT.chip, s, 0.45, 0.45), t: time, pw: px(), k0: Math.max(0, Math.floor(-Math.log(pos[2]) / Math.log(3))), city: 1 - smooth(0.25, 0.7, u) }); full();
+      }
+      if (s > IT.atom[0] && s < IT.atom[1]) {
+        u = seg(IT.atom, s); a = fade(IT.atom, s, 0.45, 0.4); D = 10.5 * Math.exp(-u * u * Math.log(26)) ;
+        c = norm([0.30 * smooth(0.25, 0.8, u) + 0.10, 0.02 + 0.22 * smooth(0.3, 0.9, u), 1]);
+        c = { pos: mul(c, D), r: look(mul(c, -1), norm([Math.sin(u * 0.9), Math.cos(u * 0.9), 0])) };
+        use('atom'); over(); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.clear(gl.DEPTH_BUFFER_BIT);
+        set({ rc: c.r, pos: c.pos, asp: asp, a: a, t: time, bond: 0 }); gl.bindVertexArray(inner.atoms); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, inner.na);
+        set({ bond: 1 }); gl.bindVertexArray(inner.bonds); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, inner.nb);
+        gl.disable(gl.DEPTH_TEST);
+      }
+      if (s > IT.orbital[0] && s < IT.orbital[1]) {
+        u = seg(IT.orbital, s); D = 7.5 * Math.exp(-Math.pow(u, 2.1) * Math.log(1500));
+        c = norm([Math.cos(u * 1.4 + 0.4), Math.sin(u * 1.4 + 0.4), 0.42]);
+        use('orbital'); add1();
+        set({ noise: noise, rc: look(mul(c, -1), [0, 0, 1]), pos: mul(c, D), asp: asp, a: fade(IT.orbital, s, 0.45, 0.35), t: time, pw: px() }); full();
+      }
+      if (s > IT.froth[0]) {
+        u = seg(IT.froth, s);
+        use('froth'); over();
+        set({ noise: noise, asp: asp, a: smooth(0, 0.35, u) * (1 - smooth(0.6, 1, u)), t: time, z: u * 1.9 + time * 0.02, pw: px() }); full();
+        if (u > 0.45) multiverse(seg0(K.multi, FROM + (IN - s) * SWIFT), smooth(0.45, 0.95, u));
+      }
+    }
+    function seg0(r, t) { return (t - r[0]) / (r[1] - r[0]); }
+
     /* ---- Timeline, in heights of the window ------------------------------------- */
     var K = { hold: 0.4, fly: 6.0, clouds: [5.35, 7.35], space: [6.85, 11.9], galaxy: [11.4, 14.5], web: [14.0, 16.7], multi: [16.4, 19.4], pixel: [19.05, 20.5], end: 20.65 };
     var STOPS = [[0, 'page'], [1.05, 'room'], [3.2, 'city'], [6.6, 'earth'], [9.0, 'solar'], [11.95, 'galaxy'], [14.45, 'web'], [16.05, 'universe'], [16.95, 'multiverse'], [19.4, 'page']];
@@ -527,6 +670,7 @@
       time = tm / 1000;
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb.f); gl.viewport(0, 0, vw, vh); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
       gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      if (t < 0) { dive(-t); return; }
       if (t < K.hold) { pixel(1, 1); }
       else if (t < K.fly + 0.75) flight((t - K.hold) / (K.fly - K.hold), 1 - smooth(K.fly + 0.2, K.fly + 0.75, t));
       if (t > K.space[0] && t < K.space[1]) space(seg(K.space, t), t > K.clouds[1] ? 1 - smooth(K.space[1] - 0.5, K.space[1], t) : 1);
@@ -537,7 +681,7 @@
       if (t > K.pixel[0]) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); pixel(smooth(0, 1, seg(K.pixel, t)) * 0.6 + seg(K.pixel, t) * 0.4, smooth(K.pixel[0], K.pixel[0] + 0.3, t)); }
     }
     /* how "filmic" the last pass is: the page itself must stay exactly the page */
-    function effect(t) { return smooth(K.hold, K.hold + 0.7, t) * (1 - smooth(K.end - 0.75, K.end - 0.2, t)); }
+    function effect(t) { return t < 0 ? smooth(0.12, 0.9, -t) : smooth(K.hold, K.hold + 0.7, t) * (1 - smooth(K.end - 0.75, K.end - 0.2, t)); }
 
     function present(fx, warp, tm, bl) {
       var i, s, d;
@@ -561,7 +705,7 @@
 
     /* ---- Outside view ------------------------------------------------------------ */
     var slow = 0, quick = 0, lastT = 0, SC = [1, 0.8, 0.64, 0.5, 0.4, 0.3, 0.22], lvl = 0;
-    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); dead = true; api.lost(); });
+    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (!dead) { dead = true; api.lost(); } });
     var api = {
       loop: K.end, stops: STOPS, lost: function () {},
       load: function (cb) { onload = cb; return load(); },
@@ -577,6 +721,18 @@
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
         dotAt = [dx * W / cssW, dy * H / cssH];
       },
+      /* the way in: s runs from the page through the smallest things to the
+         multiverse, and home from there by the way out, backwards */
+      fall: IN + FROM / SWIFT,
+      along: function (s) {
+        var t = s < IN ? -s : Math.max(0, FROM - (s - IN) * SWIFT), id = 'page', list = s < IN ? ISTOPS : STOPS, at = s < IN ? s : t, p = 0, i;
+        list.forEach(function (q) { if (at >= q[0]) id = q[1]; });
+        if (s >= IN && t > K.multi[0] + 0.55) id = 'multiverse';
+        if (s < IN) { for (i = 1; i < IPOW.length - 1 && IPOW[i][0] < s; i++); p = mix(IPOW[i - 1][1], IPOW[i][1], clamp((s - IPOW[i - 1][0]) / (IPOW[i][0] - IPOW[i - 1][0]), 0, 1)); } else p = api.power(t);
+        return { t: t, id: id, power: p };
+      },
+      reach: function () { return has(0, ORDER.length) ? 1e9 : IN - 0.35; },
+      end: function () { dead = true; var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); },
       rest: function () { lastT = 0; }, /* frames stopped: the next gap says nothing about speed */
       render: function (t, tm, speed) {
         if (dead || gl.isContextLost()) return;
@@ -587,7 +743,7 @@
         }
         var fx = effect(t), s = fx < 0.02 ? 1 : SC[lvl];
         if (s !== scale) { scale = s; buffers(s); }
-        draw(t, tm); present(fx, Math.min(0.10, Math.abs(speed) * 0.05), tm, mix(0.32, 0.55, smooth(5.5, 6.5, t)));
+        draw(t, tm); present(fx, Math.min(0.10, Math.abs(speed) * 0.05), tm, t < 0 ? 0.5 : mix(0.32, 0.55, smooth(5.5, 6.5, t)));
         if (failed) dead = true;
       },
       debug: { set level(v) { lvl = v; slow = quick = -1e9; scale = 0; }, get level() { return lvl; }, gl: gl }
