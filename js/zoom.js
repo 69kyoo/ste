@@ -229,7 +229,7 @@
   function frame(t) {
     raf = 0;
     if (!cosmos) return;
-    if (root.classList.contains('in-depth')) { lastT = 0; raf = requestAnimationFrame(frame); return; } /* covered by something else */
+    if (root.classList.contains('in-depth') || root.classList.contains('room-on')) { lastT = 0; raf = requestAnimationFrame(frame); return; } /* covered by something else */
     if (!active() || document.hidden) { lastT = 0; fresh = false; root.classList.remove('in-space'); return; }
     top = zoom.getBoundingClientRect().top + window.scrollY;
     var want = window.scrollY - top;
