@@ -6,7 +6,7 @@
    raCosmos(canvas) returns null where the journey cannot run. */
 (function () {
   'use strict';
-  var BASE = '/assets/cosmos/', V = '88ca350aca'; /* V: fingerprint of the assets, see tests/tools/stamp.mjs */
+  var BASE = '/assets/cosmos/', V = 'e41232e715'; /* V: fingerprint of the assets, see tests/tools/stamp.mjs */
   var T = Math.tan(31 * Math.PI / 180); /* half view of the longer side */
   var SW = 0.72, SH = 0.405, MON = [0, 3.86, 1.17]; /* the monitor, in metres */
 

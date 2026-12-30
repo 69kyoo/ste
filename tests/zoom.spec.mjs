@@ -9,10 +9,11 @@ const stage = '.zoom-stage';
 /* where each scene is in full view, in heights of the window; the last one is in the second round */
 const STOPS = [0.2, 2, 4.6, 7.6, 10, 13, 15.2, 16.4, 18, 20.4, 22.6];
 /* go near the footer and wait until the engine and all its pictures are there */
+const loaded = new WeakMap(); /* page -> pictures that have arrived; the fixed clock empties performance.getEntries */
 async function wake(page) {
   await page.evaluate(() => document.querySelector('.site-footer').scrollIntoView({ behavior: 'instant' }));
   await expect(page.locator('.zoom-on')).toHaveCount(1, { timeout: 20000 });
-  await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('/assets/cosmos/')).length), { timeout: 30000 }).toBe(17);
+  await expect.poll(() => loaded.get(page), { timeout: 30000 }).toBe(17);
 }
 /* mean of the picture on the canvas, read in the frame it was drawn in */
 const brightness = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -30,6 +31,9 @@ const allowSoftware = () => {
 };
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(allowSoftware);
+  loaded.set(page, 0);
+  page.on('framenavigated', (f) => { if (f === page.mainFrame()) loaded.set(page, 0); });
+  page.on('requestfinished', (r) => { if (r.url().includes('/assets/cosmos/')) loaded.set(page, loaded.get(page) + 1); });
   /* always the same evening; the other times of day are in sky.spec.mjs */
   await page.clock.setFixedTime(new Date('2026-04-02T22:00:00+02:00'));
 });
