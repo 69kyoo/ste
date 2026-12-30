@@ -89,6 +89,8 @@ test('a long press on the full stop of the title opens it, a short one does not'
   await page.mouse.down(); await page.waitForTimeout(250); await page.mouse.up();
   await page.waitForTimeout(900);
   await expect(page.locator('.inner')).toHaveCount(0);
+  /* a short press fires the slingshot (js/dot.js): wait until the letters are back */
+  await page.waitForFunction(() => !document.documentElement.dataset.secret, null, { timeout: 20000 });
   await page.mouse.down();
   await expect(page.locator('.inner')).toHaveCount(1, { timeout: 15000 });
   await page.mouse.up();
