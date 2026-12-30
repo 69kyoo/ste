@@ -390,7 +390,7 @@
         lx += (tx - lx) * ease; ly += (ty - ly) * ease;
         light.style.transform = 'translate3d(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px,0)';
       }
-      if (t - lastBg >= 32 && !root.classList.contains('in-space')) { lastBg = t; drawBg(t, sy); } /* ~30 fps is plenty for a slow drift */
+      if (t - lastBg >= 32 && !root.classList.contains('in-space') && !root.classList.contains('in-depth')) { lastBg = t; drawBg(t, sy); } /* ~30 fps is plenty for a slow drift */
       if (trackOn && half) {
         mx -= (0.55 + Math.min(Math.abs(vel), 60) * 0.35) * step;
         if (mx <= -half) mx += half;

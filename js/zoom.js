@@ -116,7 +116,7 @@
     }
   }
   var GAP = 24;
-  function drawPage() {
+  function drawPage(plain) {
     if (!shot) return;
     g.save();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -139,6 +139,7 @@
     });
     if ('letterSpacing' in g) g.letterSpacing = '0px';
     /* the one dot that matters: every universe there is */
+    if (plain) { g.restore(); return; }
     var dx = dotAt[0] + W / 2, dy = dotAt[1] + H / 2;
     glow(dx, dy, 14, WARM, 0.5);
     g.fillStyle = rgba(WARM, 1); disc(dx, dy, 1.7);
@@ -173,6 +174,28 @@
     var line = waiting ? TEXT.wait : name === 'page' ? TEXT.go : name === 'again' ? TEXT.dot : id === 'multiverse' ? '∞ m' : '10<sup>' + p + '</sup>' + TEXT.m;
     if (line !== scaled) { scaled = line; scaleEl.innerHTML = line; }
   }
+
+  /* The way in at the top of the page (js/inner.js) borrows the copy of the
+     page, with the place of its full stop: the warm dot inside that letter's box */
+  window.raZoom = {
+    engine: ENGINE, text: TEXT, credit: CREDIT,
+    copy: function (w, h, scale, letter) {
+      var keep = [W, H, dpr, copy.width, copy.height], out = document.createElement('canvas'), x, y, n = 0, sx = 0, sy = 0;
+      W = w; H = h; dpr = scale;
+      copy.width = out.width = Math.max(2, Math.round(w * scale)); copy.height = out.height = Math.max(2, Math.round(h * scale));
+      snapshot(); drawPage(true);
+      out.getContext('2d').drawImage(copy, 0, 0);
+      var at = { canvas: out, x: dotAt[0] + W / 2, y: dotAt[1] + H / 2 };
+      if (letter && letter.bottom < h) {
+        var x0 = Math.floor(letter.left * scale), y0 = Math.floor((letter.top + letter.height * 0.5) * scale), bw = Math.ceil(letter.width * scale) + 2, bh = Math.ceil(letter.height * 0.5 * scale);
+        var px = g.getImageData(x0, y0, bw, bh).data;
+        for (y = 0; y < bh; y++) for (x = 0; x < bw; x++) if (px[(y * bw + x) * 4] > 200) { n++; sx += x; sy += y; }
+        if (n > 3) { at.x = (x0 + sx / n + 0.5) / scale; at.y = (y0 + sy / n + 0.5) / scale; }
+      }
+      W = keep[0]; H = keep[1]; dpr = keep[2]; copy.width = keep[3]; copy.height = keep[4]; fresh = false;
+      return at;
+    }
+  };
 
   /* ---- Scroll: a runway that grows ahead of the visitor --------------------- */
   var cosmos = null, LOOP = 1, top = 0, rounds = 0, skipped = 0, d = 0, raf = 0, lastT = 0, fresh = false;
