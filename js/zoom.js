@@ -73,7 +73,7 @@
       var walk = document.createTreeWalker(part, NodeFilter.SHOW_TEXT), n, range = document.createRange();
       while ((n = walk.nextNode())) {
         var p = n.parentElement;
-        if (!/\S/.test(n.nodeValue) || p.closest('.visually-hidden, .fx-layer, svg')) continue;
+        if (!/\S/.test(n.nodeValue) || p.closest('.visually-hidden, .fx-layer, .dot-hint, .dot-note, svg')) continue;
         var st = getComputedStyle(p), re = /\S+/g, m;
         var font = st.fontStyle + ' ' + st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily;
         g.font = font;
@@ -158,6 +158,8 @@
   };
   /* whose data the scenery is made of */
   var CREDIT = { city: '© OpenStreetMap contributors', earth: 'NASA Earth Observatory' };
+  /* the city is drawn as it is right now, so its caption tells the time there */
+  function clock() { return new Intl.DateTimeFormat(EN ? 'en-GB' : 'hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' }).format(new Date()); }
   var creditEl = zoom.querySelector('.zoom-credit'), shown = '', scaled = '';
   function caption(t, round, waiting) {
     var id = 'page';
@@ -171,7 +173,7 @@
       capEl.classList.remove('zoom-new'); void capEl.offsetWidth; capEl.classList.add('zoom-new');
     }
     var p = Math.round(cosmos.power(t));
-    var line = waiting ? TEXT.wait : name === 'page' ? TEXT.go : name === 'again' ? TEXT.dot : id === 'multiverse' ? '∞ m' : '10<sup>' + p + '</sup>' + TEXT.m;
+    var line = waiting ? TEXT.wait : name === 'page' ? TEXT.go : name === 'again' ? TEXT.dot : id === 'multiverse' ? '∞ m' : '10<sup>' + p + '</sup>' + TEXT.m + (id === 'city' ? ' · ' + clock() : '');
     if (line !== scaled) { scaled = line; scaleEl.innerHTML = line; }
   }
 
@@ -227,6 +229,7 @@
   function frame(t) {
     raf = 0;
     if (!cosmos) return;
+    if (root.classList.contains('in-depth')) { lastT = 0; raf = requestAnimationFrame(frame); return; } /* covered by something else */
     if (!active() || document.hidden) { lastT = 0; fresh = false; root.classList.remove('in-space'); return; }
     top = zoom.getBoundingClientRect().top + window.scrollY;
     var want = window.scrollY - top;
@@ -255,8 +258,23 @@
     d = Math.abs(want - d) > H * 2.5 ? want : d + (want - d) * (1 - Math.exp(-step / 130));
     var round = Math.floor(d / LOOP), at = (d - round * LOOP) / H, v = Math.abs(d - was) > H ? 0 : (d - was) / H / step * 1000;
     caption(at, round, waiting);
+    now = waiting ? -1 : at;
+    if (hand) canvas.style.cursor = onMonitor(hand) ? 'pointer' : '';
     try { cosmos.render(at, t, v); } catch (e) { cancelAnimationFrame(raf); raf = 0; remove(); throw e; }
   }
+  /* ---- The monitor in the room can be stepped into (js/secrets.js, js/room.js) ---- */
+  var now = -1, hand = null;
+  function onMonitor(p) {
+    var q = cosmos && now >= 0 && window.raSecrets && cosmos.monitor(now), r = canvas.getBoundingClientRect(), x = p[0] - r.left, y = p[1] - r.top;
+    if (!q) return false;
+    var a = [1e9, 1e9, -1e9, -1e9];
+    q.forEach(function (c) { a = [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[0]), Math.max(a[3], c[1])]; });
+    var pad = Math.max(0, 44 - (a[2] - a[0])) / 2; /* never smaller than a fingertip */
+    return x > a[0] - pad && x < a[2] + pad && y > a[1] - pad && y < a[3] + pad;
+  }
+  canvas.addEventListener('pointermove', function (e) { hand = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null; });
+  canvas.addEventListener('pointerleave', function () { hand = null; });
+  canvas.addEventListener('click', function (e) { if (onMonitor([e.clientX, e.clientY])) window.raSecrets.open('room'); });
   function wake() { if (!raf && cosmos) raf = requestAnimationFrame(frame); }
 
   /* ---- The engine arrives when the visitor gets near ------------------------- */

@@ -28,7 +28,11 @@ const allowSoftware = () => {
   const get = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (type, opts) { return get.call(this, type, opts && { ...opts, failIfMajorPerformanceCaveat: false }); };
 };
-test.beforeEach(({ page }) => page.addInitScript(allowSoftware));
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(allowSoftware);
+  /* always the same evening; the other times of day are in sky.spec.mjs */
+  await page.clock.setFixedTime(new Date('2026-04-02T22:00:00+02:00'));
+});
 
 for (const path of ['/', '/en/']) {
   test.describe(`zoom ${path}`, () => {
@@ -165,4 +169,28 @@ test('without WebGL2 or when a picture is missing the page ends at the footer', 
   await p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return t === 'webgl2' ? null : g.call(this, t, o); }; });
   await ended(p);
   await ctx.close();
+});
+
+test('the monitor in the room is a way in, the wall beside it is not', async ({ page }) => {
+  test.setTimeout(120_000);
+  /* keep a hand on the engine, whichever script makes it */
+  await page.addInitScript(() => {
+    let make;
+    Object.defineProperty(window, 'raCosmos', { get: () => make && ((...a) => { const e = make(...a); if (!(a[1] && a[1].inner)) window.__engine = e; return e; }), set: (f) => { make = f; } });
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => window.raSecrets);
+  await page.evaluate(() => {
+    window.__rooms = 0; window.raSecrets.open = (n) => { if (n === 'room') window.__rooms++; return Promise.resolve(true); };
+  });
+  await wake(page);
+  const at = () => page.evaluate(() => { const z = document.querySelector('.zoom'); window.scrollTo({ top: z.getBoundingClientRect().top + scrollY + innerHeight * 1.3, behavior: 'instant' }); return document.querySelector('.zoom-stage').dataset.scene; });
+  await expect.poll(at, { timeout: 60_000 }).toBe('room');
+  await page.waitForTimeout(3000);
+  const q = await page.evaluate(() => window.__engine.monitor(1.05));
+  const mid = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2];
+  await page.mouse.click(5, mid[1]);
+  expect(await page.evaluate(() => window.__rooms)).toBe(0);
+  await page.mouse.click(...mid);
+  expect(await page.evaluate(() => window.__rooms)).toBe(1);
 });
