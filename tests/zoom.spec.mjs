@@ -6,6 +6,29 @@ const SCENES = ['page', 'room', 'city', 'earth', 'solar', 'galaxy', 'web', 'univ
 const jump = (page, y) => page.evaluate((v) => window.scrollTo({ top: v, behavior: 'instant' }), y);
 const zoomTop = (page) => page.locator('.zoom').evaluate((e) => e.getBoundingClientRect().top + scrollY);
 const stage = '.zoom-stage';
+/* where each scene is in full view, in heights of the window; the last one is in the second round */
+const STOPS = [0.2, 2, 4.6, 7.6, 10, 13, 15.2, 16.4, 18, 20.4, 22.6];
+/* go near the footer and wait until the engine and all its pictures are there */
+async function wake(page) {
+  await page.evaluate(() => document.querySelector('.site-footer').scrollIntoView({ behavior: 'instant' }));
+  await expect(page.locator('.zoom-on')).toHaveCount(1, { timeout: 20000 });
+  await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('/assets/cosmos/')).length), { timeout: 30000 }).toBe(17);
+}
+/* mean of the picture on the canvas, read in the frame it was drawn in */
+const brightness = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d'); g.drawImage(document.querySelector('.zoom-canvas'), 0, 0, 32, 32);
+  const d = g.getImageData(0, 0, 32, 32).data; let s = 0;
+  for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2];
+  done(s / 3072);
+}))));
+
+/* the test machine draws in software, which the engine refuses for real visitors */
+const allowSoftware = () => {
+  const get = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, opts) { return get.call(this, type, opts && { ...opts, failIfMajorPerformanceCaveat: false }); };
+};
+test.beforeEach(({ page }) => page.addInitScript(allowSoftware));
 
 for (const path of ['/', '/en/']) {
   test.describe(`zoom ${path}`, () => {
@@ -13,21 +36,22 @@ for (const path of ['/', '/en/']) {
       const errors = [];
       page.on('pageerror', (e) => errors.push(String(e)));
       await page.goto(path);
+      await wake(page);
       const top = await zoomTop(page);
       const vh = await page.evaluate(() => innerHeight);
-      const seen = [];
-      for (let y = top; y < top + vh * 16; y += vh * 0.45) {
-        await jump(page, y);
-        await page.waitForTimeout(60);
-        const s = await page.locator(stage).getAttribute('data-scene');
-        if (s && seen[seen.length - 1] !== s) seen.push(s);
+      for (const [i, at] of STOPS.entries()) {
+        await jump(page, top + vh * at);
+        await expect(page.locator(stage)).toHaveAttribute('data-scene', [...SCENES, 'page', 'room'][i], { timeout: 20000 });
+        /* the engine has really drawn something, not a black frame */
+        await expect.poll(() => brightness(page), { timeout: 20000, message: `picture at ${at}` }).toBeGreaterThan(1);
       }
-      expect(seen.slice(0, 11)).toEqual([...SCENES, 'page', 'room']);
+      await expect(page.locator('.zoom')).toHaveCount(1);
       expect(errors).toEqual([]);
     });
 
     test('there is always more page below, and it stays a bounded size', async ({ page }) => {
       await page.goto(path);
+      await wake(page);
       for (let i = 0; i < 60; i++) {
         await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
         await page.waitForTimeout(40);
@@ -39,6 +63,7 @@ for (const path of ['/', '/en/']) {
 
     test('the way back to Earth is always in view and lands on the contact section', async ({ page }) => {
       await page.goto(path);
+      await wake(page);
       await jump(page, (await zoomTop(page)) + 5000);
       const back = page.locator('.zoom-back');
       await expect(back).toHaveText(path === '/' ? /Vissza a Földre/ : /Back to Earth/);
@@ -50,6 +75,7 @@ for (const path of ['/', '/en/']) {
 
     test('header links jump straight home from deep space', async ({ page, isMobile }) => {
       await page.goto(path);
+      await wake(page);
       await jump(page, (await zoomTop(page)) + 6000);
       if (isMobile) await page.locator('.menu-btn').click();
       await page.locator('#menu a[href="#work"]').click();
@@ -65,6 +91,7 @@ for (const path of ['/', '/en/']) {
 
     test('resizing keeps the place in the journey', async ({ page }) => {
       await page.goto(path);
+      await wake(page);
       await jump(page, (await zoomTop(page)) + 5000);
       await expect(page.locator(stage)).toHaveAttribute('data-scene', /\w/);
       await page.waitForTimeout(900);
@@ -76,6 +103,7 @@ for (const path of ['/', '/en/']) {
 
     test('pausing motion mid-journey ends the page at the footer; resuming brings it back', async ({ page }) => {
       await page.goto(path);
+      await wake(page);
       await jump(page, (await zoomTop(page)) + 4000);
       await page.locator('.motion-toggle').evaluate((b) => b.click());
       await expect(page.locator('.zoom')).toBeHidden();
@@ -121,4 +149,20 @@ test('with an outdated stylesheet the page ends at the footer instead of breakin
   await expect(page.locator('.lv-progress')).toHaveCount(1);
   await page.waitForLoadState('load');
   await expect(page.locator('.zoom')).toHaveCount(0);
+});
+
+test('without WebGL2 or when a picture is missing the page ends at the footer', async ({ page, browser }) => {
+  const ended = async (p) => {
+    await p.goto('/');
+    await p.evaluate(() => document.querySelector('.site-footer').scrollIntoView({ behavior: 'instant' }));
+    await expect(p.locator('.zoom')).toHaveCount(0, { timeout: 20000 });
+    await expect(p.locator('.site-footer')).toBeInViewport();
+  };
+  await page.route('**/assets/cosmos/k3.webp*', (r) => r.abort());
+  await ended(page);
+  const ctx = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const p = await ctx.newPage();
+  await p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return t === 'webgl2' ? null : g.call(this, t, o); }; });
+  await ended(p);
+  await ctx.close();
 });

@@ -37,6 +37,7 @@ test('first load <= 500 KB', async ({ page, browserName }) => {
   await page.waitForLoadState('networkidle');
   const bytes = await page.evaluate(() =>
     performance.getEntriesByType('navigation').concat(performance.getEntriesByType('resource'))
+      .filter((e) => !/\/cosmos/.test(e.name)) /* the journey after the footer has its own budget below */
       .reduce((s, e) => s + (e.encodedBodySize || 0), 0));
   console.log('weight / =', bytes);
   expect(bytes).toBeLessThanOrEqual(500 * 1024);
@@ -49,9 +50,27 @@ test('first load of /en/ <= 500 KB', async ({ page, browserName }) => {
   await page.waitForLoadState('networkidle');
   const bytes = await page.evaluate(() =>
     performance.getEntriesByType('navigation').concat(performance.getEntriesByType('resource'))
+      .filter((e) => !/\/cosmos/.test(e.name)) /* the journey after the footer has its own budget below */
       .reduce((s, e) => s + (e.encodedBodySize || 0), 0));
   console.log('weight /en/ =', bytes);
   expect(bytes).toBeLessThanOrEqual(500 * 1024);
+});
+
+test('the journey after the footer loads only near the footer, <= 2.6 MB', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'chromium only');
+  const journey = () => page.evaluate(() => performance.getEntriesByType('resource').filter((e) => /\/cosmos/.test(e.name)).map((e) => e.encodedBodySize));
+  await page.addInitScript(() => { /* the test machine draws in software, which the engine refuses for real visitors */
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, opts) { return get.call(this, type, opts && { ...opts, failIfMajorPerformanceCaveat: false }); };
+  });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  expect(await journey()).toEqual([]);
+  await page.evaluate(() => document.querySelector('.site-footer').scrollIntoView({ behavior: 'instant' }));
+  await expect.poll(async () => (await journey()).length, { timeout: 30000 }).toBe(18);
+  const bytes = (await journey()).reduce((s, n) => s + n, 0);
+  console.log('weight of the journey =', bytes);
+  expect(bytes).toBeLessThanOrEqual(2.6 * 1024 * 1024);
 });
 
 test('old files are gone', async ({ request }) => {

@@ -1108,14 +1108,16 @@ h1 i { display: inline-block; }
 
 /* ---------- the endless zoom-out after the footer (js/zoom.js) ---------- */
 @media screen and (prefers-reduced-motion: no-preference) {
-  .fx .zoom { display: block; position: relative; z-index: 1; margin-top: clamp(3rem, 8vw, 6rem); }
+  .fx .zoom { display: block; position: relative; z-index: 1; }
+  .fx .zoom-on { margin-top: clamp(3rem, 8vw, 6rem); }
+  .zoom:not(.zoom-on) .zoom-stage { height: 0; }
   .zoom-stage { position: sticky; top: 0; height: 100vh; overflow: hidden; background: var(--bg); }
   .zoom-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
   .zoom-ui {
     position: absolute; left: 0; right: 0; bottom: 0;
     display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem;
     padding: 6rem var(--gutter) calc(1.5rem + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(to top, rgba(12, 12, 13, .92) 35%, rgba(12, 12, 13, 0));
+    background: linear-gradient(to top, rgba(6, 6, 8, .72), rgba(6, 6, 8, .38) 45%, rgba(6, 6, 8, 0));
   }
   /* mobile browsers: stay above the address bar while it is showing */
   @supports (height: 100dvh) {
@@ -1125,7 +1127,11 @@ h1 i { display: inline-block; }
   .zoom-stage[data-scene="page"] .zoom-ui { background: linear-gradient(to top, rgba(12, 12, 13, .98) 60%, rgba(12, 12, 13, 0)); }
   .zoom-cap { flex: 1; min-width: 0; max-width: 34rem; }
   .zoom-name { font-family: var(--font-display); font-size: var(--step-3); line-height: 1.05; letter-spacing: -.015em; }
+  .zoom-new { animation: zoom-new .9s cubic-bezier(.2, .7, .2, 1) both; }
+  @keyframes zoom-new { from { opacity: 0; transform: translateY(.8rem); } }
   .zoom-scale { margin-top: .5rem; font-family: var(--font-mono); font-size: .78rem; letter-spacing: .06em; color: var(--accent); }
+  .zoom-credit { margin-top: .4rem; font-size: .68rem; color: rgba(242, 239, 233, .62); }
+  .zoom-credit:empty { display: none; }
   .zoom-scale sup { font-size: .8em; line-height: 0; }
   .zoom-back { flex: none; background: rgba(12, 12, 13, .7); }
   /* a link followed from deep space must not fly back through every scene */
