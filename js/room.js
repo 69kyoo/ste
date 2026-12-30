@@ -5,14 +5,14 @@
    and the monitor are drawn live. Loaded by js/secrets.js with css/room.css. */
 (function () {
   'use strict';
-  var BASE = '/assets/room/', V = 'a6421ef73d'; /* V: fingerprint of the assets, see tests/tools/stamp.mjs */
+  var BASE = '/assets/room/', V = 'b5b9d4c3df'; /* V: fingerprint of the assets, see tests/tools/stamp.mjs */
   var root = document.documentElement, PI = Math.PI;
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function mix(a, b, t) { return a + (b - a) * t; }
 
   /* ---- The furniture, in metres: x to the right, y towards the desk, z up ---- */
   var EYE = [0, 2, 1.3], SCREEN = [0, 3.86, 1.17], SW = 0.72, SH = 0.405, PW = 0.56, PH = 0.784;
-  var KH = 1.5, KL = [1.5, 1.5, 1.5, 1.5, 1.5]; /* how the pictures were packed: see dec() in the shader */
+  var KH = 1.5, KL = [2.994, 267.494, 17.879, 14.797, 2.063]; /* how the pictures were packed: see dec() in the shader */
   var LAMP = 4; /* the desk lamp is stronger here than on the journey: it has a job to do */
   var LIGHTS = ['lamp', 'strip', 'fairy', 'floor'];
   var THINGS = [
@@ -36,7 +36,7 @@
     o.box = [[Math.min(x, x + o.side * 0.03), Math.max(x, x + o.side * 0.03), y - PW / 2 - 0.02, y + PW / 2 + 0.02, z - PH / 2 - 0.02, z + PH / 2 + 0.12]];
   });
   var GAMES = {
-    afterhours: { name: 'AfterHours: Debrecen', url: 'https://ps2.vendordeb.hu/', here: true, crop: 0.72 },
+    afterhours: { name: 'AfterHours: Debrecen', url: 'https://ps2.vendordeb.hu/', here: true, crop: 0.692 },
     vendordeb: { name: 'VENDORDEB', url: 'https://vendordeb.hu/', here: true, crop: 0.7 },
     '8bit': { name: 'Debrecen 8 Bit', url: 'https://8bit.richardatkari.hu/', crop: 0.52, trim: 0.088 },
     udvar: { name: 'Apex Udvar', url: 'https://game.richardatkari.hu/', crop: 0.62 }
@@ -313,7 +313,7 @@
       });
       return found;
     }
-    function wide() { return (W > H ? 0.8 : 0.74) * zoom; }
+    function wide() { return (W > H ? 0.88 : 0.78) * zoom; }
     function level(px) { return Math.max(0, Math.log2(px)); }
     /* the monitor on the screen: small enough to leave its frame and the button in sight */
     function screenSize(game) {
@@ -327,7 +327,7 @@
         return { yaw: 0, pitch: 0, tan: n, sx: 0, sy: (SCREEN[2] - EYE[2]) / (SCREEN[1] - EYE[1]) - (1 - r.y / H * 2) * A[1] * n };
       }
       /* a poster, looked at straight, with room for its card beside or below it */
-      var far = 2.12, flat = W > 760, x = -where.side * (where.at[1] - EYE[1]) / far, y = (where.at[2] - EYE[2]) / far;
+      var far = 2.12, flat = W > 760 || W > H, x = -where.side * (where.at[1] - EYE[1]) / far, y = (where.at[2] - EYE[2]) / far;
       n = Math.max((PH + 0.3) / far / 2 / (A[1] * (flat ? 0.94 : 0.5)), (PW + 0.1) / far / 2 / (A[0] * (flat ? 0.46 : 0.9)));
       return { yaw: where.side * PI / 2, pitch: 0, tan: n, sx: x + (flat ? 0.36 * A[0] * n : 0), sy: y - (flat ? 0 : 0.43 * A[1] * n) };
     }
@@ -337,7 +337,7 @@
       flight = { a: { yaw: v.yaw, pitch: v.pitch, tan: v.tan, sx: v.sx, sy: v.sy }, b: { yaw: turnTo(to.yaw), pitch: to.pitch, tan: to.tan, sx: to.sx || 0, sy: to.sy || 0 }, t: 0, ms: ms, then: then };
       run();
     }
-    function look(o) { var x = o.at[0] - EYE[0], y = o.at[1] - EYE[1], z = o.at[2] - EYE[2]; fly({ yaw: Math.atan2(x, y), pitch: clamp(Math.atan2(z, Math.hypot(x, y)), -LOW, HIGH), tan: wide() }, 700); }
+    function look(o) { var x = o.at[0] - EYE[0], y = o.at[1] - EYE[1], z = o.at[2] - EYE[2]; fly({ yaw: Math.atan2(x, y), pitch: Math.atan2(z, Math.hypot(x, y)) * 0.55 - 0.04, tan: wide() }, 700); }
     var LOW = 1.05, HIGH = 1.0;
 
     /* -- what can be done -- */

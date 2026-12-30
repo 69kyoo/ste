@@ -115,7 +115,7 @@
 .room-own .room-icon { padding: .5rem .3rem; border-radius: 14px; }
 .room-own .room-icon img { width: min(17cqw, 19cqh); }
 .room-own[data-state="game"] .room-desk { border: 0; border-radius: 0; box-shadow: none; }
-@media (max-width: 760px) {
+@media (max-width: 760px) and (orientation: portrait) {
   .room-hint { bottom: calc(5.4rem + env(safe-area-inset-bottom, 0px)); left: 50%; translate: -50% 0; width: max-content; max-width: 92vw; min-height: 2.6rem; }
   .room-back { right: 50%; translate: 50% 0; }
   .room-card { left: 12px; right: 12px; top: auto; bottom: calc(5.4rem + env(safe-area-inset-bottom, 0px)); width: auto; translate: none; padding: 1.2rem 1.3rem 1.3rem; }
