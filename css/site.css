@@ -51,6 +51,14 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/assets/fonts/inter-hu-wght-normal.woff2) format("woff2-variations"), url(/assets/fonts/inter-hu-wght-normal.woff2) format("woff2");
+  unicode-range: U+0150-0151, U+0170-0171;
+}
+@font-face {
   font-family: "JetBrains Mono";
   font-style: normal;
   font-weight: 400;
@@ -65,6 +73,14 @@
   font-display: swap;
   src: url(/assets/fonts/jetbrains-mono-latin-ext-400-normal.woff2) format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/assets/fonts/jetbrains-mono-hu-400-normal.woff2) format("woff2");
+  unicode-range: U+0150-0151, U+0170-0171;
 }
 
 /* ---------- tokens ---------- */
@@ -1137,6 +1153,48 @@ h1 i { display: inline-block; }
   /* a link followed from deep space must not fly back through every scene */
   .zoom-jump { scroll-behavior: auto; }
 
+  /* the logo, held: it gathers itself before it becomes something else (js/secrets.js) */
+  .brand { -webkit-touch-callout: none; }
+  .fx .brand-held { -webkit-user-select: none; user-select: none; }
+  .fx .brand-held .brand-mark { animation: brand-held .9s cubic-bezier(.5, 0, .9, .4) both; }
+  @keyframes brand-held { to { transform: scale(.55) rotate(-24deg); box-shadow: 0 0 0 1px rgba(240, 160, 106, .9), 0 0 60px 18px rgba(240, 160, 106, .55); } }
+  @media (max-width: 719.98px) { .fx .brand-held .brand-name { animation: brand-held .9s cubic-bezier(.5, 0, .9, .4) both; display: inline-block; } }
+
+  /* the full stop that wants to be pulled (js/dot.js) */
+  .dot-grab { position: absolute; z-index: 3; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .dot-grab:active { cursor: grabbing; }
+  .dot-away .dot-glyph { color: transparent; }
+  .dot-shot { opacity: 0; }
+  .dot-sheet { position: absolute; left: 0; z-index: 45; pointer-events: none; }
+  .dot-hint, .dot-note { position: absolute; z-index: 3; font-family: var(--font-mono); font-size: .75rem; line-height: 1.4; color: var(--accent); pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .35s, visibility .35s; }
+  .dot-hint { margin: 1.5rem 0 0 .6rem; white-space: nowrap; }
+  .dot-note { left: 0; right: 0; bottom: 1.25rem; padding: 0 1rem; text-align: center; color: var(--text); }
+  .dot-hint-on, .dot-note-on { visibility: visible; opacity: 1; }
+  [data-secret] .dot-hint { visibility: hidden; opacity: 0; }
+
+  /* the sheet of paper beside the address (js/plane.js) */
+  .plane-paper { display: inline-flex; align-items: center; gap: .5rem; margin: 0 0 0 clamp(.5rem, 2vw, 1.75rem); padding: 0; border: 0; background: none; color: var(--accent); font-family: var(--font-mono); font-size: .8125rem; line-height: 1.4; text-align: left; vertical-align: middle; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+  @media (max-width: 719.98px) { .plane-paper { margin-top: 1rem; } }
+  .plane-paper canvas { width: 132px; height: 132px; margin: -20px -14px -20px -22px; pointer-events: none; }
+  .plane-paper[hidden], .dot-grab[hidden], .dot-hint[hidden], .dot-sheet[hidden] { display: none; }
+  .plane-gone canvas { visibility: hidden; }
+  .plane-box { position: fixed; inset: 0; z-index: 95; overflow: hidden; touch-action: none; }
+  .plane-sky, .plane-top { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .plane-sky { opacity: 0; transition: opacity .8s; background: var(--bg); }
+  .plane-high .plane-sky { opacity: 1; }
+  .plane-say { position: absolute; left: clamp(1.25rem, 5vw, 4rem); bottom: clamp(1.5rem, 5vh, 3.5rem); margin: 0; opacity: 0; transition: opacity .5s; text-shadow: 0 1px 14px rgba(0, 0, 0, .75); }
+  .plane-high .plane-say { opacity: 1; }
+  .plane-say b { display: block; font-family: var(--font-display); font-weight: 400; font-size: clamp(1.75rem, 1rem + 2.6vw, 3.25rem); line-height: 1.05; }
+  .plane-say span { font-family: var(--font-mono); font-size: .75rem; }
+  .plane-skip { position: absolute; right: clamp(1.25rem, 5vw, 4rem); bottom: clamp(1.5rem, 5vh, 3.5rem); background: rgba(12, 12, 13, .72); }
+  .plane-card { position: absolute; left: 50%; top: 50%; width: min(27rem, calc(100% - 2.5rem)); padding: 2rem 1.75rem; transform: translate(-50%, -50%); border: 1px solid rgba(242, 239, 233, .16); border-radius: 20px; background: rgba(12, 12, 13, .88); text-align: center; animation: plane-card .7s cubic-bezier(.2, .8, .2, 1) both; }
+  .plane-card h2 { font-size: clamp(2rem, 1.4rem + 2vw, 2.75rem); line-height: 1; }
+  .plane-card p { margin: 1rem 0 1.5rem; color: var(--muted); }
+  .plane-card div { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
+  .plane-landed .plane-say, .plane-landed .plane-skip { display: none; }
+  .plane-out { opacity: 0; transition: opacity .4s; }
+  @keyframes plane-card { from { opacity: 0; transform: translate(-50%, -40%) scale(.96); } }
+
   /* the way in at the top of the page (js/inner.js): --pull stretches the page,
      --p lights up the full stop of the title */
   .fx .inner-pull { transform-origin: 50% 0; transform: scaleY(calc(1 + var(--pull, 0) * .035)); }
@@ -1156,6 +1214,6 @@ h1 i { display: inline-block; }
 }
 
 @media print {
-  .marquee, .motion-toggle, .lv-progress, .lv-bg, .lv-light, .lv-sweep, .lv-num, .boot-screen, .px-toast, .zoom, .inner, .inner-ember { display: none !important; }
+  .marquee, .motion-toggle, .lv-progress, .lv-bg, .lv-light, .lv-sweep, .lv-num, .boot-screen, .px-toast, .zoom, .inner, .inner-ember, .dot-grab, .dot-hint, .dot-note, .dot-sheet, .plane-paper, .plane-box { display: none !important; }
   html.boot::before { display: none; }
 }

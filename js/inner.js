@@ -18,7 +18,7 @@
     m: ' m', wait: 'töltődik az univerzum…', back: 'Vissza az oldalra', label: 'Az út befelé: zuhanás az oldalba'
   };
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function ready() { return root.classList.contains('fx') && !box; }
+  function ready() { return root.classList.contains('fx') && !box && !root.dataset.secret; }
 
   /* ---- The full stop of the title ------------------------------------------ */
   function stop() {
@@ -85,6 +85,8 @@
     if (!raf) raf = requestAnimationFrame(relax);
   });
   ['pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, release); });
+  /* pulled instead of held: that is the slingshot (js/dot.js) */
+  window.addEventListener('pointermove', function (e) { if (touched && (Math.abs(e.movementX) + Math.abs(e.movementY) > 6 || root.dataset.secret)) release(); }, { passive: true });
   ['contextmenu', 'selectstart'].forEach(function (n) { hero.addEventListener(n, function (e) { if (touched) e.preventDefault(); }); });
 
   /* ---- The engine -------------------------------------------------------------- */

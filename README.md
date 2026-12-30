@@ -1,7 +1,7 @@
 # ste
 
 Portfolio site, https://richardatkari.hu: plain HTML, CSS and JavaScript, no build step.
-After editing `css/`, `js/` or `assets/cosmos/` run `node tests/tools/stamp.mjs`.
+After editing `css/`, `js/`, `assets/cosmos/` or `assets/room/` run `node tests/tools/stamp.mjs`.
 
 ## The journey after the footer
 
@@ -18,3 +18,25 @@ Hidden, announced nowhere: keep scrolling up at the very top of the page (or pre
 multiverse of the way out; from there it flies home. `js/inner.js` is the gesture and the overlay, the scenes are in
 `js/cosmos.js`, and nothing is downloaded before the gesture. The code flying past is invented: `tests/inner.spec.mjs`
 fails if a line of it appears in any file of the site.
+
+## Debrecen as it is right now
+
+`js/cosmos.js` works out the height of the Sun over the city and loads one of three sets of the same views from
+`assets/cosmos/`: `d*` by day, `s*` around sunrise and sunset, `k*` at night. In December it snows, and all of 20 August is
+an evening with fireworks. `tests/sky.spec.mjs` checks dates, sets and weight.
+
+## Hidden and beckoning things
+
+`js/secrets.js` is the only part that is always loaded. It fetches a script (and its stylesheet) when it is needed,
+from the `data-*` links on its own tag, and lets one run at a time:
+
+| What | How | Files |
+| --- | --- | --- |
+| Slingshot | pull the full stop of the title and let go (it leans back by itself now and then); held still it is the way in | `js/dot.js` |
+| Paper plane | throw the sheet of paper beside the address: it lands on the desk and opens the e-mail | `js/plane.js` |
+| Black hole | hold the logo for a second | `js/hole.js`, also behind `404.html` with `js/lost.js` |
+| Terminal | type `sudo`, or tap the copyright line five times | `js/term.js` |
+| Lights out | forty seconds without touching anything | `js/dark.js` |
+| The room | click the monitor in the room of the journey | `js/room.js`, `assets/room/` |
+
+All of it needs motion to be allowed, except the terminal. Everything the terminal prints is invented or already on the page.

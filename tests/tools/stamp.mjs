@@ -6,11 +6,13 @@ import { createHash } from 'node:crypto';
 const root = new URL('../../', import.meta.url);
 const print = (data) => createHash('sha256').update(data).digest('hex').slice(0, 10);
 
-// The journey's pictures share one fingerprint, written into the engine that loads them
-const dir = new URL('assets/cosmos/', root);
-const engine = new URL('js/cosmos.js', root);
-const assets = print(Buffer.concat(fs.readdirSync(dir).sort().map((f) => fs.readFileSync(new URL(f, dir)))));
-fs.writeFileSync(engine, fs.readFileSync(engine, 'utf8').replace(/ V = '\w+'/, ` V = '${assets}'`));
+// Pictures share one fingerprint per folder, written into the script that loads them
+for (const [folder, script] of [['assets/cosmos/', 'js/cosmos.js'], ['assets/room/', 'js/room.js']]) {
+  const dir = new URL(folder, root), user = new URL(script, root);
+  if (!fs.existsSync(dir)) continue;
+  const v = print(Buffer.concat(fs.readdirSync(dir).sort().map((f) => fs.readFileSync(new URL(f, dir)))));
+  fs.writeFileSync(user, fs.readFileSync(user, 'utf8').replace(/ V = '\w+'/, ` V = '${v}'`));
+}
 
 for (const page of ['index.html', 'en/index.html', '404.html']) {
   const url = new URL(page, root);

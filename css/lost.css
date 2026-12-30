@@ -1,0 +1,66 @@
+/* The 404 page: a black hole, 4 0 4 in orbit and a small ship (js/lost.js).
+   Without the script none of this applies and the page is plain text. */
+.lost-stop {
+  align-self: flex-start; margin-top: 1rem; padding: .5rem 0; border: 0; background: none; cursor: pointer; pointer-events: auto;
+  color: var(--muted); font: 400 .75rem/1.4 var(--font-mono); letter-spacing: .04em; text-align: left;
+}
+.lost-stop:hover { color: var(--text); }
+.lost-stop::before { content: "❚❚"; content: "❚❚" / ""; margin-right: .6em; letter-spacing: -.1em; color: var(--accent); }
+.lost-stop[data-off]::before { content: "▶"; content: "▶" / ""; }
+.lost-sky, .lost-tag, .lost-say, .lost-time, .lost-warp { display: none; }
+
+@media screen {
+  .lost, .lost body { overscroll-behavior: none; }
+  .lost .lost-sky { display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: 0; transition: opacity 1.4s; cursor: crosshair; }
+  .lost .lost-sky.lost-on { opacity: 1; }
+  /* the text floats over the sky and lets the pointer through, except on its links */
+  .lost .nf { position: relative; z-index: 2; overflow: visible; max-width: none; margin: 0; padding: 2rem var(--gutter) calc(1.25rem + env(safe-area-inset-bottom, 0px)); justify-content: flex-end; pointer-events: none; }
+  .lost .nf::before {
+    content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: min(100%, var(--text-h, 60%) + 7rem);
+    background: linear-gradient(to top, rgba(9, 9, 10, .9) 62%, rgba(9, 9, 10, 0));
+  }
+  .lost .nf a { pointer-events: auto; }
+  .lost .nf .kicker { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lost .nf h1 { font-size: clamp(2.1rem, 1.5rem + 2.7vw, 4.4rem); margin: 0 0 .8rem; text-wrap: balance; }
+  .lost .nf .intro { max-width: 34ch; margin: 0 0 .45rem; font-size: .95rem; line-height: 1.5; }
+  .lost .nf .actions { margin-top: .9rem; gap: .6rem; }
+  .lost .btn-ghost { background: rgba(12, 12, 13, .6); }
+  .lost .lost-tag {
+    display: block; position: fixed; z-index: 1; left: 0; top: 0; pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity 1s .6s;
+    font: 400 .72rem/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text); text-shadow: 0 0 8px #000, 0 0 2px #000;
+  }
+  .lost .lost-on ~ .lost-tag { opacity: 1; }
+  .lost .lost-say {
+    display: block; position: fixed; z-index: 1; width: max-content; max-width: min(26rem, 88vw); transform: translate(-50%, -100%); pointer-events: none; text-align: center;
+    color: var(--text); font: 400 1.35rem/1.2 var(--font-display); text-shadow: 0 0 14px #000, 0 0 4px #000, 0 1px 2px #000;
+  }
+  .lost .lost-say span { display: block; margin-top: .3rem; font: 400 .74rem/1.45 var(--font-mono); color: #d3cdc3; }
+  .lost .lost-say.lost-tight { padding: .45rem .8rem .55rem; border-radius: 12px; background: rgba(9, 9, 10, .74); font-size: 1.1rem; }
+  .lost .lost-tight span { font-size: .68rem; margin-top: .15rem; }
+  .lost .lost-say > * { animation: lost-say .6s cubic-bezier(.2, .7, .2, 1) both; }
+  @keyframes lost-say { from { opacity: 0; translate: 0 .5rem; } }
+  .lost-sky, .lost .lost-tag, .lost .lost-say { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .lost .lost-say.lost-gone { opacity: 0; transition: opacity .8s; }
+  .lost .lost-time { display: block; position: fixed; z-index: 1; pointer-events: none; font: 400 .72rem/1 var(--font-mono); color: var(--accent); opacity: 0; transition: opacity .4s; transform: translateX(-50%); white-space: nowrap; text-shadow: 0 0 6px #000, 0 0 2px #000; }
+  .lost .lost-time.lost-near { opacity: 1; }
+  /* through the beacon: a dark door with a burning rim, as dark as the page behind it */
+  .lost .lost-warp {
+    display: block; position: fixed; z-index: 90; width: 100px; height: 100px; margin: -50px 0 0 -50px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, var(--bg) 78%, #6b3b1c 90%, var(--accent) 97%, #fff1df); box-shadow: 0 0 18px 6px rgba(240, 160, 106, .8);
+    transform: scale(0); transition: transform .85s cubic-bezier(.6, 0, .8, .35);
+  }
+  .lost .lost-warp.lost-open { transform: scale(var(--full, 40)); }
+}
+@media screen and (min-width: 900px) {
+  .lost .nf { width: min(42vw, 34rem); justify-content: center; padding-top: 4rem; padding-bottom: 3rem; }
+  .lost .nf::before { top: 0; right: -6vw; height: auto; background: linear-gradient(to right, rgba(9, 9, 10, .82) 40%, rgba(9, 9, 10, 0)); }
+  .lost .nf .intro { font-size: var(--step-0); }
+  .lost .nf .actions { margin-top: 1.4rem; }
+}
+/* phones held sideways: text left, sky right */
+@media screen and (min-width: 560px) and (max-width: 899.98px) and (max-height: 520px) {
+  .lost .nf { width: 52vw; padding-top: 1rem; }
+  .lost .nf::before { top: 0; right: -8vw; height: auto; background: linear-gradient(to right, rgba(9, 9, 10, .85) 60%, rgba(9, 9, 10, 0)); }
+  .lost .nf h1 { font-size: 1.7rem; }
+}
+@media print { .lost-stop { display: none; } }

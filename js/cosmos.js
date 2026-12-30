@@ -6,7 +6,7 @@
    raCosmos(canvas) returns null where the journey cannot run. */
 (function () {
   'use strict';
-  var BASE = '/assets/cosmos/', V = '1ad8771819'; /* V: fingerprint of the assets, see tests/tools/stamp.mjs */
+  var BASE = '/assets/cosmos/', V = 'e41232e715'; /* V: fingerprint of the assets, see tests/tools/stamp.mjs */
   var T = Math.tan(31 * Math.PI / 180); /* half view of the longer side */
   var SW = 0.72, SH = 0.405, MON = [0, 3.86, 1.17]; /* the monitor, in metres */
 
@@ -52,9 +52,12 @@
       'void main(){uv=a;float d=D(a),e=1.4/320.;float lo=min(min(D(a+vec2(e,0)),D(a-vec2(e,0))),min(D(a+vec2(0,e)),D(a-vec2(0,e))));float hi=max(max(D(a+vec2(e,0)),D(a-vec2(e,0))),max(D(a+vec2(0,e)),D(a-vec2(0,e))));' +
       'cut=max(hi-d,d-lo)*length(dc);vec3 w=rk*vec3((a.x*2.-1.)*' + T + ',(1.-a.y*2.)*' + T + ',-1.)+dc*d;vec3 v=w*rc;' +
       'gl_Position=vec4(v.x/(' + T + '*asp.x),v.y/(' + T + '*asp.y),-v.z-2.*near*max(d,1e-7),-v.z);}',
-      INV + 'in vec2 uv;in float cut;out vec4 o;uniform sampler2D img;uniform float a,edge,gain;' +
+      INV + 'in vec2 uv;in float cut;out vec4 o;uniform sampler2D img;uniform sampler2D dep;uniform mat3 rk;uniform vec3 dc,kc;uniform float dm,a,edge,gain,snow,lit;' +
+      'vec3 P(vec2 t){float d=texelFetch(dep,ivec2(clamp(t,0.,.9999)*320.),0).r;return rk*vec3((t.x*2.-1.)*' + T + ',(1.-t.y*2.)*' + T + ',-1.)/max(d*dm,1e-7);}' +
+      'vec3 white(vec3 c){float e=1./320.;vec3 A=P(uv),x1=P(uv+vec2(e,0.))-A,x2=A-P(uv-vec2(e,0.)),y1=P(uv+vec2(0.,e))-A,y2=A-P(uv-vec2(0.,e));vec3 x=dot(x1,x1)<dot(x2,x2)?x1:x2,y=dot(y1,y1)<dot(y2,y2)?y1:y2;vec3 n=normalize(cross(y,x));' +
+      'float up=smoothstep(.45,.8,abs(n.z))*smoothstep(1e-5,2e-5,texelFetch(dep,ivec2(uv*320.),0).r*dm);float l=dot(c,vec3(.3,.59,.11));float lamp=smoothstep(.62,.9,max(c.r,max(c.g,c.b)));vec3 s=mix(vec3(l),c,.35)*vec3(.94,1.,1.1);s=1.-pow(1.-min(s,.97),vec3(mix(1.15,2.1,lit)));s+=(1.-s)*vec3(.065,.08,.12)*(1.-lit);vec3 W=A+kc;if(abs(W.x)<2.3&&W.y>.2&&W.y<4.6&&W.z>-.3&&W.z<3.3)up=0.;return mix(c,s,up*snow*(1.-lamp));}' +
       'void main(){vec2 q=min(uv,1.-uv);float w=a;if(edge>1.5)w*=smoothstep(0.,.3,min(q.x,q.y));else if(edge>0.){w*=smoothstep(0.,.07,min(q.x,q.y));w*=1.-smoothstep(.02,.07,cut);if(w<.004)discard;}gl_FragDepth=edge<.5||edge>1.5?(cut>.06?.999999:gl_FragCoord.z):gl_FragCoord.z;' +
-      'vec3 c=texture(img,uv).rgb;o=vec4(inv(c)*gain,1.)*w;}'],
+      'vec3 c=texture(img,uv).rgb;if(snow>0.)c=white(c);o=vec4(inv(c)*gain,1.)*w;}'],
     /* the monitor: this page, and its background on the rest of the panel */
     screen: ['out vec2 q;uniform mat3 rc;uniform vec3 pos;uniform vec2 asp;void main(){q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vec3 v=(pos+vec3(q.x*' + SW / 2 + ',0.,q.y*' + SH / 2 + '))*rc;gl_Position=vec4(v.x/(' + T + '*asp.x),v.y/(' + T + '*asp.y),0.,-v.z);}',
       INV + 'in vec2 q;out vec4 o;uniform sampler2D page;uniform vec2 fit;uniform float a;void main(){vec2 u=q/fit;vec3 c=vec3(.0471,.0471,.051);vec2 m=1.-abs(u);' +
@@ -65,12 +68,12 @@
       'if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,size)))col=vec3(.0471,.0471,.051);vec3 e=inv(col);float k=smoothstep(5.,16.,s);if(k>0.){vec2 g=fract(q);float t=g.x*3.;int i=int(t);vec2 b=abs(vec2(fract(t),g.y)-.5)-vec2(.27,.38);float r=.1,aa=1.5/s;float d=length(max(b+r,0.))-r+min(max(b.x+r,b.y+r),0.);' +
       'float m=1.-smoothstep(-aa*2.,aa*2.+.05,d);float glow=exp(-max(d,0.)*7.)*.16;vec3 z=vec3(0.);z[i]=e[i]*(m*(3.2-1.3*length(b+.3))+glow);z+=e*.03;e=mix(e,z,k);}o=vec4(e,1.)*a;}'],
     /* cloud deck over the town, marched as a slab */
-    cloud: [FULL, NOISE + 'in vec2 p;out vec4 o;uniform mat3 rc;uniform vec3 pos;uniform float a,t,far;' +
+    cloud: [FULL, NOISE + 'in vec2 p;out vec4 o;uniform mat3 rc;uniform vec3 pos,sky;uniform float a,t,far;' +
       'float den(vec3 q){float h=(q.z-3.4)/1.5;if(h<0.||h>1.)return 0.;vec3 u=q*vec3(.62,.62,.95)+vec3(t*.012,0.,0.);float c=fbm(u*.45)*1.07;float d=fbm(u*1.9+3.);return max(0.,c*.95+d*.42-.56-.35*abs(h*2.-.8)*.5)*6.;}' +
       'void main(){vec3 rd=normalize(rc*vec3(p*' + T + ',-1.));vec4 s=vec4(0.);float g0=pos.z/max(-rd.z,1e-3);' +
-      'if(rd.z<0.){vec2 g=pos.xy+rd.xy*g0;float r=length(g);float v=fbm(vec3(g*1.3,1.));v*=v*fbm(vec3(g*6.,4.))*5.;s=vec4(vec3(1.,.5,.2)*(1.1*exp(-r*r*.035)*v+.5*exp(-r*.12)*v*v),1.)*far;}' +
+      'if(rd.z<0.){vec2 g=pos.xy+rd.xy*g0;float r=length(g);float v=fbm(vec3(g*1.3,1.));v*=v*fbm(vec3(g*6.,4.))*5.;s=vec4(vec3(1.,.5,.2)*(1.1*exp(-r*r*.035)*v+.5*exp(-r*.12)*v*v)*sky.z,1.)*far;if(sky.x+sky.y>0.){float q=n3(vec3(floor(g*1.6+.4*n3(vec3(g*2.,2.))),5.));vec3 f=mix(vec3(.05,.10,.03),vec3(.26,.22,.11),q*q)*(.8+.5*fbm(vec3(g*9.,2.)));f=mix(f,vec3(.03,.07,.03),smoothstep(.5,.62,fbm(vec3(g*.35,8.))));f=mix(f,vec3(.27,.25,.23),.7*exp(-r*r*.06));s.rgb+=f*(sky.x*2.6+sky.y*vec3(1.4,.62,.34))*far;}}' +
       'float ta=(4.9-pos.z)/rd.z,tb=(3.4-pos.z)/rd.z;float t0=max(0.,min(ta,tb)),t1=max(ta,tb);if(abs(rd.z)<1e-3||t1<0.){o=s*a;return;}t1=min(t1,t0+26.);float n=18.,dt=(t1-t0)/n;float tr=1.;vec3 L=vec3(0.);float j=h1(gl_FragCoord.xy+fract(t)*61.);' +
-      'for(float i=0.;i<n;i++){vec3 q=pos+rd*(t0+(i+j)*dt);float d=den(q);if(d>.002){float u=den(q+vec3(.18,-.1,.32));float h=(q.z-3.4)/1.5;float w=1.-exp(-d*dt*2.4);vec3 c=vec3(.16,.21,.34)*(.25+1.5*h*exp(-u*.7))+vec3(1.,.47,.17)*exp(-length(q.xy)*.2)*(1.-h)*(1.-h)*.62;L+=tr*w*c;tr*=1.-w;if(tr<.02)break;}}' +
+      'for(float i=0.;i<n;i++){vec3 q=pos+rd*(t0+(i+j)*dt);float d=den(q);if(d>.002){float u=den(q+vec3(.18,-.1,.32));float h=(q.z-3.4)/1.5;float w=1.-exp(-d*dt*2.4);vec3 c=vec3(.16,.21,.34)*(.25+1.5*h*exp(-u*.7))+vec3(1.,.47,.17)*exp(-length(q.xy)*.2)*(1.-h)*(1.-h)*.62*sky.z;c=mix(c,vec3(.17,.23,.32)+vec3(1.,.95,.87)*1.7*exp(-u*2.4),sky.x);c=mix(c,vec3(.10,.07,.13)+vec3(1.,.50,.22)*1.35*exp(-u*2.),sky.y);L+=tr*w*c;tr*=1.-w;if(tr<.02)break;}}' +
       'o=vec4(L+s.rgb*tr,1.-tr*(1.-s.a))*a;}'],
     /* Earth, Moon, Sun and the planets; positions relative to the camera */
     space: [FULL, NOISE + 'in vec2 p;out vec4 o;uniform mat3 rc;uniform vec4 B[11];uniform vec3 sun,npole;uniform sampler2D day,nc,eur,moon;uniform float t,a,vis,orb,pw,ex;uniform vec3 sunp;' +
@@ -113,6 +116,16 @@
       'void main(){vec3 w=a.xyz;if(inf<.5){w*=scale;w.z*=flat_;w-=pos;}vec3 v=w*rc;float d=-v.z;gl_Position=d>0.?vec4(v.x/(' + T + '*asp.x),v.y/(' + T + '*asp.y),0.,d):vec4(2.,2.,2.,1.);' +
       'float s=inf>.5?size*(.6+a.w):size*(.5+a.w)*scale/max(d,1e-6);float m=max(s,mn);gl_PointSize=min(m,maxs);float f=inf>.5?1.:min(1.,s/mn);f=inf>.5?1.:mix(f,1.,.12)*smoothstep(0.,1.,min(1.,maxs*1.6/m));k=c.rgb*gain*f;}',
       'in vec3 k;out vec4 o;uniform float a;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;o=vec4(k*(exp(-r*5.)+.6*exp(-r*30.))*a,0.);}'],
+    /* falling snow: three depths of flakes on a cylinder around the camera */
+    flakes: [FULL, 'in vec2 p;out vec4 o;uniform mat3 rc;uniform float a,t,go;uniform vec3 tint;float h(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}' +
+      'void main(){vec3 rd=rc*normalize(vec3(p*' + T + ',-1.));vec3 L=vec3(0.);for(float i=0.;i<6.;i++){float r=1.6+i*i*.9+i;float th=atan(rd.x,rd.y);float z=rd.z/max(.12,length(rd.xy))*r;vec2 u=vec2(th*r*2.2,z*2.2+t*(1.5+.25*i)+go*(2.+i));u.x+=.35*sin(u.y*.7+i*3.+t*.6);vec2 c=floor(u),f=fract(u)-.5;' +
+      'float k=h(c+i*17.);vec2 of=vec2(h(c+3.1+i),h(c+7.7+i))-.5;float d=length(f-of*.6);float s=.035+.075*h(c+1.3);L+=step(.52,k)*smoothstep(s,s*.15,d)*(.35+.65*h(c+9.))*exp(-i*.14);}o=vec4(L*tint*a*smoothstep(1.,.75,abs(rd.z)),0.);}'],
+    /* one burst per instance; every spark follows from its number */
+    spark: ['uniform mat3 rc;uniform vec3 pos;uniform vec2 asp;uniform float t,view;uniform vec3 at;uniform vec4 look_;out vec3 k;float h(float q){return fract(sin(q*12.9898)*43758.5453);}' +
+      'void main(){float id=float(gl_VertexID/14),tail=float(gl_VertexID%14);float s=look_.x;vec3 w=at;float T0=1.1,f;float tt=t-tail*.02;if(tt<T0){float u=clamp(tt/T0,0.,1.);w.z*=1.-(1.-u)*(1.-u);w.xy+=(1.-u)*vec2(h(s)-.5,h(s+1.)-.5)*30.;f=id<3.&&tt>0.?1.6*(1.-tail/14.):0.;k=vec3(1.,.7,.35)*f;}' +
+      'else{float q=tt-T0;float z=h(id*1.7+s)*2.-1.,an=h(id*3.1+s)*6.2832;vec3 d=vec3(sqrt(1.-z*z)*vec2(cos(an),sin(an)),z);float R=look_.y*(.82+.25*h(id+s*3.));if(look_.w>.5)R*=.55+.45*step(.5,h(id*9.));w+=d*R*(1.-exp(-q*2.3));w.z-=q*q*4.5;float die=1.5+1.1*h(id*5.+s);f=smoothstep(die,die*.35,q)*(1.-tail/14.);f*=q>die*.55?.5+h(id+floor(t*14.))*1.:1.;vec3 c=.5+.5*cos(6.2832*(look_.z+vec3(0.,.33,.67)));if(look_.w>.5&&h(id*9.)>.5)c=vec3(1.,.95,.85);k=mix(vec3(1.,.93,.8)*2.,c*1.25,smoothstep(0.,.35,q))*f;k*=1.+2.*exp(-q*9.);}' +
+      'vec3 v=(w-pos)*rc;gl_Position=v.z<-.1?vec4(v.x/(' + T + '*asp.x),v.y/(' + T + '*asp.y),0.,-v.z):vec4(2.,2.,2.,1.);float px=view*1.5/max(-v.z,1.);k*=min(1.,.12+px/2.6);gl_PointSize=clamp(px,2.2,9.)*(1.-.045*tail);if(f<=0.)gl_Position=vec4(2.,2.,2.,1.);}',
+      'in vec3 k;out vec4 o;uniform float a;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;o=vec4(k*exp(-r*3.)*a,0.);}'],
     /* the Milky Way: light and dust marched through a slab */
     galaxy: [FULL, NOISE + 'in vec2 p;out vec4 o;uniform mat3 rc;uniform vec3 pos;uniform sampler2D gal;uniform float a,ex,pw,dust,pan;uniform vec3 core;' +
       /* the band as seen from within: star clouds, the bulge, dark rifts of dust */
@@ -203,6 +216,21 @@
       'float w=sqrt(d2)-sqrt(d1);float r=sqrt(d1);float wall=exp(-w*13.)*1.1+exp(-w*60.)*1.3;float hh=h1(id+i);vec3 fi=film(260.+520.*n3(vec3(q*.9,t*.25+i))+260.*r+hh*200.);float hi=exp(-dot(dv+vec2(.16,-.2),dv+vec2(.16,-.2))*70.);float W=smoothstep(0.,.3,f)*smoothstep(1.,.62,f);L+=(fi*wall+fi*r*r*.35+hi*.8*step(.3,hh))*W*.62;}' +
       'o=vec4(L*vec3(1.05,.86,1.1)*mix(1.25,.7,min(1.,dot(p,p)))*a,a);}']
   };
+
+  /* ---- Debrecen as it is right now ----------------------------------------------- */
+  /* how high the Sun stands over the city, in degrees */
+  function sunHeight(now) {
+    var D = Math.PI / 180, n = now / 864e5 - 10957.5, g = (357.528 + 0.9856003 * n) * D, l = (280.46 + 0.9856474 * n + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * D, e = 23.439 * D;
+    var ra = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)), de = Math.asin(Math.sin(e) * Math.sin(l)), h = (280.46061837 + 360.98564736629 * n + 21.63) * D - ra, la = 47.53 * D;
+    return Math.asin(Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(h)) / D;
+  }
+  function season(now) {
+    var d = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Budapest', month: 'numeric', day: 'numeric' }).formatToParts(now), v = {};
+    d.forEach(function (q) { v[q.type] = +q.value; });
+    var feast = v.month === 8 && v.day === 20, h = sunHeight(now);
+    /* on the evening of the national day it is evening all day, so nobody misses the fireworks */
+    return { light: feast || h < -5 ? 'k' : h > 7 ? 'd' : 's', snow: v.month === 12, fireworks: feast };
+  }
 
   window.raCosmos = function (canvas, opts) {
     /* without a graphics card this would stutter: such visitors keep the plain footer */
@@ -370,10 +398,11 @@
 
     /* ---- Loading -------------------------------------------------------------- */
     var stills = [], deps = [], meta = null, web = null, img = {}, dust = null, got = {}, dead = false, onload = function () {};
+    var now = season(new Date()), DAY = now.light === 'd' ? 1 : 0, DUSK = now.light === 's' ? 1 : 0;
     var ORDER = ['journey', 'k0', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8', 'k9', 'k10', 'nc', 'day', 'europe', 'moon', 'galaxy'];
     function get(name, ext) { return fetch(BASE + name + ext + '?v=' + V).then(function (r) { if (!r.ok) throw new Error(name + ' ' + r.status); return r; }); }
     function picture(name) {
-      return get(name, '.webp').then(function (r) { return r.blob(); })
+      return get(name.replace(/^k(?=\d)/, now.light), '.webp').then(function (r) { return r.blob(); })
         .then(function (b) { return createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); })
         .then(function (b) {
           var x = tex(gl.LINEAR_MIPMAP_LINEAR), k = /^k(\d+)$/.exec(name);
@@ -496,7 +525,7 @@
       if (!stills[i]) return;
       use('still');
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); if (edge !== 1) gl.clear(gl.DEPTH_BUFFER_BIT); over();
-      set({ img: stills[q], dep: deps[i], rk: k.r, rc: c.r, dc: sub(k.c, c.pos), dm: k.m, near: near, asp: asp, a: a, edge: edge, gain: 1 });
+      set({ img: stills[q], dep: deps[i], rk: k.r, rc: c.r, dc: sub(k.c, c.pos), dm: k.m, near: near, asp: asp, a: a, edge: edge, gain: 1, kc: k.c, snow: now.snow && i > 2 ? 0.92 : 0, lit: DAY ? 1 : DUSK ? 0.6 : 0 });
       gl.bindVertexArray(grid); gl.drawElements(gl.TRIANGLES, GN * GN * 6, gl.UNSIGNED_INT, 0);
       gl.disable(gl.DEPTH_TEST);
     }
@@ -512,10 +541,27 @@
         gl.bindVertexArray(none); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
     }
+    /* what is in the air over the city: d metres from the monitor */
+    function weather(u, a) {
+      var c = flightCam(flightX(u)), d = Math.exp(flightX(u)), i;
+      if (now.snow) {
+        use('flakes'); add1();
+        set({ rc: c.r, asp: asp, t: time, go: Math.log(d) * 1.2, tint: DAY ? [0.75, 0.78, 0.85] : DUSK ? [0.8, 0.62, 0.55] : [0.5, 0.52, 0.62], a: a * smooth(5, 11, d) * (1 - smooth(900, 3000, d)) }); full();
+      }
+      if (now.fireworks && d > 14) {
+        use('spark'); add1(); set({ rc: c.r, pos: c.pos, asp: asp, view: Math.max(vw, vh), a: a * smooth(14, 40, d) * (1 - smooth(3500, 6500, d)) * 2.6 });
+        gl.bindVertexArray(none);
+        for (i = 0; i < 9; i++) { /* over the square and the Great Church, in metres of the room */
+          var L = 4.2, q = time / L + i * 0.377, n = Math.floor(q), r = random(n * 31 + i * 977 + 5);
+          set({ t: (q - n) * L, at: [5 + r() * 150, -40 + r() * 230, 25 + r() * 100], look_: [n * 7.3 + i, 34 + r() * 48, r(), r() < 0.35 ? 1 : 0] });
+          gl.drawArrays(gl.POINTS, 0, 150 * 14);
+        }
+      }
+    }
     function clouds(u, a) { /* u 0..1: from 2 to 260 km */
       var h = 2.0 * Math.exp(u * Math.log(150)), tilt = 0.12 + 0.5 * smooth(0.45, 1, u);
       use('cloud'); over();
-      set({ noise: noise, rc: look([tilt * 0.2, tilt, -1], [0, 1, 0.3]), pos: [0, -h * tilt * 0.75, h], asp: asp, a: a, t: time, far: smooth(0.45, 0.66, u) });
+      set({ noise: noise, rc: look([tilt * 0.2, tilt, -1], [0, 1, 0.3]), pos: [0, -h * tilt * 0.75, h], asp: asp, a: a, t: time, far: smooth(0.45, 0.66, u), sky: [DAY, DUSK, DAY ? 0 : DUSK ? 0.35 : 1] });
       full();
     }
     function space(u, a) {
@@ -525,8 +571,10 @@
       /* how much of the Sun shows past the Earth */
       var sd = norm(S), eb = -dot(c.pos, sd), miss = len(add(c.pos, sd, eb)), vis = eb > 0 ? smooth(0.97, 1.05 + 22 / AU * eb, miss) : 1;
       vis = mix(1, vis, Math.min(1, Math.pow(len(S) / (22 * Math.max(eb, 0.01)), 2))); /* a small Earth hides little */
+      /* by day the Earth starts out lit over Debrecen; evening falls on the way out */
+      var lamp = DAY || DUSK ? norm(mixv(norm(add(add(mul(east, -1), home, DAY ? 0.75 : 0.1), north, -0.3)), sun, smooth(0.12, 0.42, u))) : sun;
       use('space'); over();
-      set({ noise: noise, rc: c.r, B: n, sun: sun, sunp: S, npole: ecl, day: img.day, nc: img.nc, eur: img.europe, moon: img.moon, t: time, asp: asp, a: a, vis: vis,
+      set({ noise: noise, rc: c.r, B: n, sun: lamp, sunp: S, npole: ecl, day: img.day, nc: img.nc, eur: img.europe, moon: img.moon, t: time, asp: asp, a: a, vis: vis,
         orb: smooth(0.6, 0.76, u), pw: px(), ex: mix(0.75, 1, smooth(0.45, 0.8, u)) });
       full();
     }
@@ -673,6 +721,7 @@
       if (t < 0) { dive(-t); return; }
       if (t < K.hold) { pixel(1, 1); }
       else if (t < K.fly + 0.75) flight((t - K.hold) / (K.fly - K.hold), 1 - smooth(K.fly + 0.2, K.fly + 0.75, t));
+      if (t > K.hold + 1 && t < K.fly + 0.75) weather((t - K.hold) / (K.fly - K.hold), 1 - smooth(K.fly - 0.2, K.fly + 0.6, t));
       if (t > K.space[0] && t < K.space[1]) space(seg(K.space, t), t > K.clouds[1] ? 1 - smooth(K.space[1] - 0.5, K.space[1], t) : 1);
       if (t > K.clouds[0] && t < K.clouds[1]) clouds(seg(K.clouds, t), smooth(K.clouds[0], K.clouds[0] + 0.25, t) * (1 - smooth(K.space[0] + 0.02, K.clouds[1], t)));
       if (t > K.galaxy[0] && t < K.galaxy[1]) galaxy(seg(K.galaxy, t), smooth(K.galaxy[0], K.galaxy[0] + 0.45, t) * (1 - smooth(K.galaxy[1] - 0.45, K.galaxy[1], t)), (t - K.galaxy[0]) * 4.2);
@@ -720,6 +769,17 @@
         gl.bindTexture(gl.TEXTURE_2D, page); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
         dotAt = [dx * W / cssW, dy * H / cssH];
+      },
+      light: now, sunHeight: sunHeight,
+      /* the monitor on the screen at t, as four corners in CSS pixels; null while it is no place to click */
+      monitor: function (t) {
+        if (!meta || t < K.hold + 0.45 || t > 3.1) return null;
+        var c = flightCam(flightX((t - K.hold) / (K.fly - K.hold)));
+        var q = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(function (e) {
+          var w = sub(add(MON, [e[0] * SW / 2, 0, e[1] * SH / 2]), c.pos), z = -dot(w, c.r[2]);
+          return z > 0.05 ? [(dot(w, c.r[0]) / z / (T * asp[0]) * 0.5 + 0.5) * cssW, (0.5 - dot(w, c.r[1]) / z / (T * asp[1]) * 0.5) * cssH] : null;
+        });
+        return q.every(Boolean) ? q : null;
       },
       /* the way in: s runs from the page through the smallest things to the
          multiverse, and home from there by the way out, backwards */

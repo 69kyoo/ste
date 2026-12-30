@@ -1,0 +1,25 @@
+/* The held logo's black hole (js/hole.js) */
+.hole { display: none; }
+@media screen {
+  .hole { display: block; position: fixed; inset: 0; z-index: 95; overflow: hidden; touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
+  /* the page stays visible until the first frame, which looks just like it */
+  .hole canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+  .hole-in canvas { visibility: visible; }
+  .hole-cap {
+    position: absolute; left: 0; right: 0; bottom: max(12%, 5rem); padding: 0 1.25rem; text-align: center;
+    font-family: var(--font-display); font-size: var(--step-3); line-height: 1.1; letter-spacing: -.01em; color: var(--text); opacity: 0;
+  }
+  .hole-on { opacity: 1; animation: hole-cap .8s cubic-bezier(.2, .7, .2, 1); }
+  @keyframes hole-cap { from { opacity: 0; transform: translateY(.6rem); } }
+  .hole-skip {
+    position: absolute; right: max(1.25rem, env(safe-area-inset-right, 0px)); bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    min-height: 2.75rem; padding: .5rem 1.1rem; border: 1px solid var(--line); border-radius: 999px;
+    background: rgba(12, 12, 13, .72); color: var(--muted); font: 400 .78rem/1 var(--font-mono); letter-spacing: .04em; cursor: pointer;
+    animation: hole-skip .6s 1.2s both;
+  }
+  .hole-skip:hover, .hole-skip:focus-visible { color: var(--text); border-color: rgba(240, 160, 106, .6); }
+  .hole-skip kbd { margin-left: .5em; padding: .1em .4em; border: 1px solid var(--line); border-radius: 4px; font: inherit; font-size: .9em; }
+  @keyframes hole-skip { from { opacity: 0; } }
+  .hole-out { opacity: 0; pointer-events: none; transition: opacity .3s ease-out; }
+}
+@media (hover: none) { .hole-skip kbd { display: none; } }
